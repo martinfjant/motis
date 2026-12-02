@@ -22,32 +22,32 @@
     "@bunny.net/storage-sdk": "0.3.2",
     "@libsql/client": "^0.18.0",
     "@tanstack/react-router": "1.170.46",
-    "@tanstack/react-start": "1.169.7",
+    "@tanstack/react-start": "1.170.0",
     "@tanstack/redact": "^0.3.1",
     "fflate": "0.8.3",
-    "marked": "18.2.1",
+    "marked": "18.3.0",
     "nitro": "3.0.260610-beta",
     "pdf-lib": "1.17.1",
     "pdfmake": "0.3.15",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "sharp": "0.35.5",
-    "signature_pad": "5.1.5"
+    "sharp": "0.35.6",
+    "signature_pad": "5.1.8"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.8",
+    "@biomejs/biome": "2.6.9",
     "@playwright/test": "1.56.1",
     "@tailwindcss/vite": "^4.3.5",
-    "@types/node": "^26.6.6",
-    "@types/pdfmake": "0.3.3",
-    "@types/react": "^19.2.0",
+    "@types/node": "^26.6.11",
+    "@types/pdfmake": "0.3.5",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^6.0.1",
     "code-inspector-plugin": "2.0.9",
     "feather-icons": "4.29.2",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
-    "vite": "^8.3.8",
-    "vitest": "^5.1.1"
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
   }
 }
