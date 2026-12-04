@@ -185,6 +185,68 @@ test("calling the next meeting starts from what the last one decided", async () 
 	expect(after.carryOver.map((c) => c.title)).toEqual(["Cykelrum"]);
 });
 
+test("a follow-up from Övriga frågor becomes its own point on the next agenda", async () => {
+	const pts = await points();
+	const other = pts["Övriga frågor"];
+	await saveItemValue(db, anna, other.id, {
+		notes: "Bo tog upp att porten går trögt.",
+	});
+	await setCarryOver(db, anna, other.id, {
+		followUp: true,
+		followUpTitle: "  Porten  ",
+	});
+	expect((await points())["Övriga frågor"].value).toEqual({
+		notes: "Bo tog upp att porten går trögt.",
+		followUp: true,
+		followUpTitle: "Porten",
+	});
+	// Saving the point again keeps the title.
+	await saveItemValue(db, anna, other.id, {
+		notes: "Bo tog upp att porten går trögt.",
+		done: true,
+	});
+	expect((await points())["Övriga frågor"].value.followUpTitle).toBe("Porten");
+	await settleRemainingPoints(db, protocolId);
+	await closeProtocol(db, anna, protocolId);
+
+	const plan = await getMeetingPlan(db, anna, boardId, now);
+	expect(plan.carryOver.map((c) => c.title)).toEqual(["Porten"]);
+	const agenda = await callMeeting(db, anna, boardId, {
+		title: "Decembermöte",
+		meetingAt: "2026-12-03T18:00",
+		location: "",
+		templateId,
+		carryOver: [other.id],
+	});
+	const { items } = await getAgenda(db, anna, agenda.id);
+	expect(items.map((i) => i.title).slice(-4)).toEqual([
+		"Porten",
+		"Övriga frågor",
+		"Nästa möte",
+		"Mötets avslutande",
+	]);
+	expect(items.find((i) => i.title === "Porten")?.description).toBe(
+		"Uppföljning från mötet 05-11-2026.\n\nBo tog upp att porten går trögt.",
+	);
+	expect(items.find((i) => i.title === "Övriga frågor")?.description).toBe("");
+});
+
+test("a follow-up from Övriga frågor without a title still gets its own point", async () => {
+	const pts = await points();
+	await setCarryOver(db, anna, pts["Övriga frågor"].id, { followUp: true });
+	const plan = await getMeetingPlan(db, anna, boardId, now);
+	expect(plan.carryOver.map((c) => c.title)).toEqual([
+		"Uppföljning från övriga frågor",
+	]);
+	// Unticking follow-up forgets the title.
+	await setCarryOver(db, anna, pts.Cykelrum.id, {
+		followUp: true,
+		followUpTitle: "Cykelrensning",
+	});
+	await setCarryOver(db, anna, pts.Cykelrum.id, { followUp: false });
+	expect((await points()).Cykelrum.value).toEqual({});
+});
+
 test("upcoming meetings list called and planned meetings, soonest first", async () => {
 	const pts = await points();
 	await saveItemValue(db, anna, pts["Nästa möte"].id, {

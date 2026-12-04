@@ -13,6 +13,7 @@ import {
 	type Item,
 	type ItemType,
 	inMeetingOrder,
+	isCatchAllPoint,
 	isItemType,
 	ORDER_MESSAGE,
 	type ReviewerCount,
@@ -145,7 +146,7 @@ export async function listItems(db: Client, kind: ItemKind, parentId: string) {
 		sql: `SELECT * FROM ${t.items} WHERE ${t.fk} = ? ORDER BY position, id`,
 		args: [parentId],
 	});
-	// In meeting order even if stored otherwise (opening first, closing last).
+	// In meeting order even if stored otherwise (see inMeetingOrder).
 	return inMeetingOrder(res.rows.map(toItem));
 }
 
@@ -331,30 +332,28 @@ const sameTitle = (a: string, b: string) =>
 /**
  * Puts carried-over points on a new agenda. A point the template already has
  * (a standing point like "Ekonomi") is not added twice: the template's point
- * gets the carried description instead. Other points go with the other
- * matters: before "Övriga frågor" if there is one, else before the next
- * meeting and the closing.
+ * gets the carried description instead, except "Övriga frågor": what is
+ * carried is a matter of its own, never a note there. Other points go with the other
+ * matters, after the last of them (see inMeetingOrder).
  */
 export function mergeCarried(items: NewItem[], carried: NewItem[]): NewItem[] {
 	const merged = items.map((item) => ({ ...item }));
 	const added: NewItem[] = [];
 	for (const c of carried) {
 		const standing = merged.find(
-			(i) => !i.sourceItemId && sameTitle(i.title, c.title),
+			(i) =>
+				!i.sourceItemId &&
+				!isCatchAllPoint(i.title) &&
+				sameTitle(i.title, c.title),
 		);
 		if (standing) {
 			standing.description = c.description;
 			standing.sourceItemId = c.sourceItemId;
 		} else added.push(c);
 	}
-	if (added.length === 0) return merged;
-	let at = merged.findIndex(
-		(i) => i.type === "next_meeting" || i.type === "close",
-	);
-	if (at === -1) at = merged.length;
-	const other = merged.findIndex((i) => sameTitle(i.title, "Övriga frågor"));
-	if (other !== -1 && other < at) at = other;
-	return [...merged.slice(0, at), ...added, ...merged.slice(at)];
+	// After the other matters: before Övriga frågor, the next meeting and
+	// the closing.
+	return inMeetingOrder([...merged, ...added]);
 }
 
 /**
@@ -535,7 +534,8 @@ export async function addItem(
 			item.config,
 		],
 	});
-	// Added last; put it before the closing (or first, if it is the opening).
+	// Added last; put it in its place (before Övriga frågor, unless it is
+	// one of the fixed points).
 	await keepMeetingOrder(db, kind, parentId);
 }
 
@@ -556,13 +556,13 @@ export async function updateItem(
 		sql: `UPDATE ${TABLES[kind].items} SET title = ?, type = ?, description = ?, config = ? WHERE id = ?`,
 		args: [item.title, item.type, item.description, item.config, itemId],
 	});
-	// A new type may move it: to the start as the opening, the end as the closing.
+	// A new type or title may move it (see inMeetingOrder).
 	await keepMeetingOrder(db, kind, parentId);
 }
 
 /**
- * Rewrites the positions so the opening comes first and the closing last
- * (see inMeetingOrder), if they are not already.
+ * Rewrites the positions so the points are in meeting order (see
+ * inMeetingOrder), if they are not already.
  */
 async function keepMeetingOrder(db: Client, kind: ItemKind, parentId: string) {
 	const items = await listItems(db, kind, parentId);
@@ -597,7 +597,7 @@ async function requireOnlyOne(
 
 /**
  * Swaps the item with its neighbour above (-1) or below (+1). The opening
- * and the closing stay first and last.
+ * stays first, and Övriga frågor, the next meeting and the closing last.
  */
 export async function moveItem(
 	db: Client,

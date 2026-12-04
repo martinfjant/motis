@@ -318,3 +318,84 @@ test("non-members can't send a protocol for justering", async () => {
 	await closeProtocol(db, anna, protocolId);
 	await refused(sendForReview(db, cia, protocolId));
 });
+
+test("the meeting's chair is sent the protocol too, and signs it", async () => {
+	await saveItemValue(db, anna, itemId("Val av ordförande"), {
+		person: "Dora",
+	});
+	await choose(`user:${bo}`);
+	await settleRemainingPoints(db, protocolId);
+	await closeProtocol(db, anna, protocolId);
+	await sendForReview(db, anna, protocolId);
+
+	const mails = await listOutbox(db);
+	const chairMail = mails.find((m) => m.to === "dora@example.se");
+	expect(chairMail?.subject).toMatch(/^Skriv under protokollet/);
+	expect(chairMail?.text).toContain("för underskrift som mötesordförande");
+	const round = await getReviewRound(db, protocolId);
+	expect(round?.reviews.map((r) => [r.name, r.role])).toEqual([
+		["Dora", "chair"],
+		["bo", "reviewer"],
+	]);
+
+	// Justerat only once the chair has signed as well.
+	const token = (to: string) =>
+		/\/justera\/([\w-]+)/.exec(
+			mails.find((m) => m.to === to)?.text ?? "",
+		)?.[1] ?? "";
+	await decideReview(db, token("bo@example.se"), {
+		approve: true,
+		comment: "",
+		signature: SIGNATURE,
+	});
+	expect(await isJusterat(db, protocolId)).toBe(false);
+	const page = await getReviewPage(db, token("dora@example.se"));
+	expect(page?.review.role).toBe("chair");
+	expect(page?.others).toEqual([
+		{ name: "bo", role: "reviewer", status: "approved" },
+	]);
+	await decideReview(db, token("dora@example.se"), {
+		approve: true,
+		comment: "",
+		signature: SIGNATURE,
+	});
+	expect(await isJusterat(db, protocolId)).toBe(true);
+});
+
+test("a chair who is also justerare is sent it once; a chair without email stops the sending", async () => {
+	await saveItemValue(db, anna, itemId("Val av ordförande"), { person: "bo" });
+	await choose(`user:${bo}`);
+	await settleRemainingPoints(db, protocolId);
+	await closeProtocol(db, anna, protocolId);
+	await sendForReview(db, anna, protocolId);
+	expect((await listOutbox(db)).map((m) => m.to)).toEqual(["bo@example.se"]);
+	expect(
+		(await getReviewRound(db, protocolId))?.reviews.map((r) => r.role),
+	).toEqual(["both"]);
+
+	// Eva has no address: the chair must get it, so nothing is sent.
+	const session = randomUUID();
+	await saveItemValue(
+		db,
+		anna,
+		itemId("Val av ordförande"),
+		{ person: "Eva" },
+		session,
+	);
+	await refused(
+		sendForReview(db, anna, protocolId),
+		/^Eva saknar e-postadress. Lägg till den under Inställningar\.$/,
+	);
+
+	// A chair from outside the board can't be sent it; the justerare still are.
+	await saveItemValue(
+		db,
+		anna,
+		itemId("Val av ordförande"),
+		{ person: "Extern Ordförande" },
+		session,
+	);
+	await clearOutbox(db);
+	await sendForReview(db, anna, protocolId);
+	expect((await listOutbox(db)).map((m) => m.to)).toEqual(["bo@example.se"]);
+});

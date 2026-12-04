@@ -1,9 +1,11 @@
-import type {
-	Justering,
-	ProtocolItem,
-	Review,
-	ReviewerCandidate,
-	ReviewRound,
+import {
+	type Justering,
+	type ProtocolItem,
+	protocolSigners,
+	type Review,
+	type ReviewerCandidate,
+	type ReviewRound,
+	ROLE_LABEL,
 } from "#/server/items";
 import { Button } from "./Button";
 import { useConfirm } from "./ConfirmDialog";
@@ -15,7 +17,7 @@ import { useFocusMessage } from "./useFocusMessage";
 
 /**
  * Justering of a closed protocol, all in one section: who the justerare
- * are, sending the protocol to them, how each has answered, and once it is
+ * (and the meeting's chair, who signs too) are, sending the protocol to them, how each has answered, and once it is
  * justerat their signatures (instead of the plain list of answers).
  */
 export function ReviewSection({
@@ -34,13 +36,11 @@ export function ReviewSection({
 	onSend: () => void;
 }) {
 	const confirm = useConfirm();
-	const chosen = items
-		.filter((i) => i.type === "reviewers" && !i.value.tabled)
-		.flatMap((i) => i.value.reviewers ?? []);
+	const { signers, outsideChairs } = protocolSigners(items, reviewerCandidates);
 	const missingEmail = useFocusMessage();
 
 	if (!review) {
-		if (chosen.length === 0)
+		if (!signers.some((s) => s.role !== "chair"))
 			return (
 				<Section id="review" title="Justering">
 					<p>
@@ -49,15 +49,28 @@ export function ReviewSection({
 					</p>
 				</Section>
 			);
-		const noEmail = chosen.filter(
+		const noEmail = signers.filter(
 			(r) => !reviewerCandidates.find((c) => c.member === r.member)?.hasEmail,
 		);
 		return (
 			<Section id="review" title="Justering">
 				<p>
-					Protokollet skickas med e-post till {names(chosen.map((r) => r.name))}
-					, som läser det och godkänner eller avvisar det.
+					Protokollet skickas med e-post till de här, som läser det och
+					godkänner och signerar det eller avvisar det:
 				</p>
+				<ul className="list-disc pl-6">
+					{signers.map((s) => (
+						<li key={s.member}>
+							{s.name}, {ROLE_LABEL[s.role]}
+						</li>
+					))}
+				</ul>
+				{outsideChairs.length > 0 && (
+					<p>
+						Mötesordföranden {names(outsideChairs)} finns inte bland styrelsens
+						medlemmar och får därför inte protokollet att skriva under.
+					</p>
+				)}
 				{noEmail.length > 0 && (
 					<p
 						ref={missingEmail.ref}
@@ -67,7 +80,10 @@ export function ReviewSection({
 						<strong>
 							{names(noEmail.map((r) => r.name))} saknar e-postadress.
 						</strong>{" "}
-						Lägg till den under Inställningar, eller välj en annan justerare.
+						Lägg till den under Inställningar
+						{noEmail.every((r) => r.role === "reviewer")
+							? ", eller välj en annan justerare."
+							: "."}
 					</p>
 				)}
 				<p>
@@ -152,19 +168,20 @@ function ReviewAnswer({ review }: { review: Review }) {
 	if (review.status === "pending")
 		return (
 			<>
-				{review.name}: väntar på svar ({review.email})
+				{review.name}, {ROLE_LABEL[review.role]}: väntar på svar ({review.email}
+				)
 			</>
 		);
 	const at = review.decidedAt && <Instant at={review.decidedAt} />;
 	if (review.status === "approved")
 		return (
 			<>
-				{review.name}: godkände {at}
+				{review.name}, {ROLE_LABEL[review.role]}: godkände {at}
 			</>
 		);
 	return (
 		<>
-			{review.name}: avvisade {at}
+			{review.name}, {ROLE_LABEL[review.role]}: avvisade {at}
 			<blockquote>
 				<MultilineText text={review.comment} />
 			</blockquote>

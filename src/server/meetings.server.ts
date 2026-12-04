@@ -6,7 +6,12 @@ import {
 	createAgenda,
 } from "./agendas.server";
 import { listBoards, requireMember } from "./boards.server";
-import { canCarryOver, type ItemType, type ProtocolItem } from "./items";
+import {
+	canCarryOver,
+	followUpTitle,
+	type ItemType,
+	type ProtocolItem,
+} from "./items";
 import { listProtocolItems } from "./protocols.server";
 
 // How one meeting leads to the next: the latest protocol says when the next
@@ -127,7 +132,7 @@ export async function getMeetingPlan(
 				const reason = i.value.tabled ? "tabled" : "followUp";
 				return {
 					itemId: i.id,
-					title: i.title,
+					title: reason === "followUp" ? followUpTitle(i) : i.title,
 					type: i.type,
 					reason,
 					description: carriedDescription(i, reason, previous),

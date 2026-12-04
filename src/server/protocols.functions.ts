@@ -127,6 +127,10 @@ export const setCarryOver = createServerFn({ method: "POST" })
 			editSession: str(obj(d).editSession) || undefined,
 			tabled: flag(obj(d).tabled),
 			followUp: flag(obj(d).followUp),
+			followUpTitle:
+				typeof obj(d).followUpTitle === "string"
+					? String(obj(d).followUpTitle).slice(0, 200)
+					: undefined,
 		};
 	})
 	.handler(async ({ data }) => {
@@ -135,7 +139,11 @@ export const setCarryOver = createServerFn({ method: "POST" })
 			db,
 			user.id,
 			data.itemId,
-			{ tabled: data.tabled, followUp: data.followUp },
+			{
+				tabled: data.tabled,
+				followUp: data.followUp,
+				followUpTitle: data.followUpTitle,
+			},
 			data.editSession,
 		);
 	});

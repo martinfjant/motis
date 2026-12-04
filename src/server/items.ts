@@ -39,37 +39,45 @@ export const takesAttachments = (type: string) =>
 	type === "text" || type === "decision";
 
 /**
- * Where a point must sit: opening the meeting first, closing it last, every
- * other point in between.
+ * Where a point must sit: opening the meeting first, then the matters, and
+ * last always Övriga frågor, the next meeting and the closing, in that
+ * order. Only the matters (slot 1) can be moved.
  */
-function slot(type: ItemType): 0 | 1 | 2 {
-	return type === "open" ? 0 : type === "close" ? 2 : 1;
+function slot(item: { type: ItemType; title: string }): 0 | 1 | 2 | 3 | 4 {
+	if (item.type === "open") return 0;
+	if (item.type === "close") return 4;
+	if (item.type === "next_meeting") return 3;
+	if (isCatchAllPoint(item.title)) return 2;
+	return 1;
 }
 
 /**
- * The points in their required order: the opening first, the closing last,
- * the rest in the order they had. (Array sort keeps equal items in order.)
+ * The points in their required order (see slot), the rest in the order
+ * they had. (Array sort keeps equal items in order.)
  */
-export function inMeetingOrder<T extends { type: ItemType }>(items: T[]): T[] {
-	return [...items].sort((a, b) => slot(a.type) - slot(b.type));
+export function inMeetingOrder<T extends { type: ItemType; title: string }>(
+	items: T[],
+): T[] {
+	return [...items].sort((a, b) => slot(a) - slot(b));
 }
 
 /**
- * Whether the point at index i can move up (-1) or down (+1): only between
- * the opening and the closing, which stay where they are.
+ * Whether the point at index i can move up (-1) or down (+1): only among
+ * the matters, between the opening and Övriga frågor, which stay where
+ * they are.
  */
 export function canMove(
-	items: { type: ItemType }[],
+	items: { type: ItemType; title: string }[],
 	i: number,
 	direction: -1 | 1,
 ): boolean {
 	const j = i + direction;
 	if (j < 0 || j >= items.length) return false;
-	return slot(items[i].type) === 1 && slot(items[j].type) === 1;
+	return slot(items[i]) === 1 && slot(items[j]) === 1;
 }
 
 export const ORDER_MESSAGE =
-	"Mötets öppnande är alltid först och mötets avslutande alltid sist.";
+	"Mötets öppnande är alltid först, och Övriga frågor, Nästa möte och mötets avslutande alltid sist.";
 
 export type Item = {
 	id: string;
@@ -159,6 +167,11 @@ export type ProtocolValue = {
 	/** Dealt with, but to be followed up at the next meeting. */
 	followUp?: boolean;
 	/**
+	 * With followUp: the point's title on the next agenda, when it isn't the
+	 * point's own (a matter raised under "Övriga frågor" needs a name).
+	 */
+	followUpTitle?: string;
+	/**
 	 * The other protocols the notes and decision refer to with #, as
 	 * { "#Styrelsemöte 12-11-2026": protocol id }; set by the server when
 	 * the point is saved (see protocol-refs.ts).
@@ -196,7 +209,28 @@ export function unfinishedMessage(titles: string[]): string {
 }
 
 /** The flags that carry a point over to the next meeting. */
-export type CarryOverFlags = Pick<ProtocolValue, "tabled" | "followUp">;
+export type CarryOverFlags = Pick<
+	ProtocolValue,
+	"tabled" | "followUp" | "followUpTitle"
+>;
+
+/**
+ * "Övriga frågor": the catch-all for matters raised at the meeting. A
+ * follow-up from it is its own point on the next agenda, never a note on
+ * the next meeting's Övriga frågor.
+ */
+export function isCatchAllPoint(title: string) {
+	return title.trim().toLowerCase() === "övriga frågor";
+}
+
+/** The title a followed-up point gets on the next agenda. */
+export function followUpTitle(item: { title: string; value: ProtocolValue }) {
+	const named = item.value.followUpTitle?.trim();
+	if (named) return named;
+	return isCatchAllPoint(item.title)
+		? "Uppföljning från övriga frågor"
+		: item.title;
+}
 
 export type ProtocolItem = Item & { value: ProtocolValue };
 
@@ -215,6 +249,96 @@ export function personLabel(name: string, title: string): string {
  */
 export function isSecretaryPoint(item: { type: ItemType; title: string }) {
 	return item.type === "person" && /sekreterare/i.test(item.title);
+}
+
+/**
+ * A person point that chooses the meeting's chair ("Val av ordförande",
+ * "Mötesordförande"…), but not a vice chair. The chair signs the minutes
+ * along with the justerare.
+ */
+export function isChairPoint(item: { type: ItemType; title: string }) {
+	return (
+		item.type === "person" &&
+		/ordförande/i.test(item.title) &&
+		!/vice/i.test(item.title)
+	);
+}
+
+/** "Anna Andersson (Kassör)" → "Anna Andersson". */
+const plainName = (label: string) =>
+	label.replace(/\s*\([^)]*\)\s*$/, "").trim();
+
+/**
+ * The board member a name in a protocol stands for: the one with that
+ * label ("Namn (Titel)"), or else the only one with that plain name (their
+ * title may have changed since the meeting). Undefined for anyone else,
+ * such as a chair from outside the board.
+ */
+export function findCandidate(
+	name: string,
+	candidates: ReviewerCandidate[],
+): ReviewerCandidate | undefined {
+	const exact = candidates.find((c) => c.label === name);
+	if (exact) return exact;
+	const byName = candidates.filter(
+		(c) => plainName(c.label) === plainName(name),
+	);
+	return byName.length === 1 ? byName[0] : undefined;
+}
+
+/** A justerare, the meeting's chair, or a chair who is also justerare. */
+export type ReviewRole = "reviewer" | "chair" | "both";
+
+export const ROLE_LABEL: Record<ReviewRole, string> = {
+	reviewer: "justerare",
+	chair: "mötesordförande",
+	both: "mötesordförande och justerare",
+};
+
+/** Why the protocol is sent to someone, after "… till dig". */
+export const REVIEW_PURPOSE: Record<ReviewRole, string> = {
+	reviewer: "för justering",
+	chair: "för underskrift som mötesordförande",
+	both: "för justering och underskrift som mötesordförande",
+};
+
+/** Someone a protocol is sent to for justering. */
+export type Signer = { member: MemberRef; name: string; role: ReviewRole };
+
+/**
+ * Who a protocol is sent to for justering: the meeting's chair first, then
+ * the chosen justerare, each once. outsideChairs are chairs who aren't on
+ * the board, so there is nowhere to send it to them.
+ */
+export function protocolSigners(
+	items: ProtocolItem[],
+	candidates: ReviewerCandidate[],
+): { signers: Signer[]; outsideChairs: string[] } {
+	const signers: Signer[] = [];
+	const outsideChairs: string[] = [];
+	for (const item of items) {
+		if (!isChairPoint(item) || item.value.tabled || !item.value.person)
+			continue;
+		const found = findCandidate(item.value.person, candidates);
+		if (!found) outsideChairs.push(item.value.person);
+		else if (!signers.some((s) => s.member === found.member))
+			signers.push({
+				member: found.member,
+				name: item.value.person,
+				role: "chair",
+			});
+	}
+	for (const item of items) {
+		if (item.type !== "reviewers" || item.value.tabled) continue;
+		for (const r of item.value.reviewers ?? []) {
+			if (!r.member) continue;
+			const same = signers.find((s) => s.member === r.member);
+			if (!same)
+				signers.push({ member: r.member, name: r.name, role: "reviewer" });
+			else if (same.role === "chair") same.role = "both";
+		}
+	}
+	return { signers, outsideChairs };
 }
 
 /** The names chosen as secretary in a protocol. */
@@ -253,6 +377,7 @@ export type Review = {
 	id: string;
 	name: string;
 	email: string;
+	role: ReviewRole;
 	status: ReviewStatus;
 	/** Why it was declined; "" otherwise. */
 	comment: string;
@@ -287,6 +412,7 @@ export type ReviewRound = {
 export type Justering = {
 	reviewers: {
 		name: string;
+		role: ReviewRole;
 		/** ISO 8601 UTC. */
 		approvedAt: string;
 		/**

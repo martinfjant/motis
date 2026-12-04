@@ -292,8 +292,16 @@ test("holding the meeting, point by point", async () => {
 	await point("Driftsfrågor").getByRole("button", { name: "Klar" }).click();
 	await done("Driftsfrågor");
 
-	await point("Övriga frågor").getByRole("button", { name: "Klar" }).click();
+	// A matter raised under Övriga frågor, to follow up as its own point.
+	const other = point("Övriga frågor");
+	await other.getByLabel("Anteckningar").fill("Porten går trögt.");
+	await other.getByRole("checkbox", { name: "Följ upp på nästa möte" }).check();
+	await other.getByLabel("Rubrik på nästa dagordning").fill("Porten");
+	await other.getByRole("button", { name: "Klar" }).click();
 	await done("Övriga frågor");
+	await expect(point("Övriga frågor (avklarad)")).toContainText(
+		"Kommer följas upp på nästa möte under rubriken ”Porten”.",
+	);
 
 	await point("Nästa möte").getByLabel("Datum och tid").fill("2027-02-10T18:00");
 	await point("Nästa möte").getByRole("button", { name: "Klar" }).click();
@@ -317,11 +325,12 @@ test("justering by email, with drawn signatures", async () => {
 		"Väntar på justering.",
 	);
 
-	// In development, mail goes to the outbox; each justerare has a link.
+	// In development, mail goes to the outbox; each justerare has a link,
+	// and so does the chair, to sign it.
 	await open("/utkorg");
-	const linkFor = async (address: string) => {
+	const linkFor = async (address: string, subject = /^Justera protokollet/) => {
 		const mail = page
-			.getByRole("region", { name: /^Justera protokollet/ })
+			.getByRole("region", { name: subject })
 			.filter({ hasText: address });
 		const text = (await mail.textContent()) ?? "";
 		const link = text.match(/http:\/\/localhost:\d+\/justera\/[\w-]+/)?.[0];
@@ -331,6 +340,7 @@ test("justering by email, with drawn signatures", async () => {
 	const links = [
 		await linkFor("anna@example.se"),
 		await linkFor("bo@example.se"),
+		await linkFor("test@example.se", /^Skriv under protokollet/),
 	];
 
 	for (const link of links) {
@@ -357,6 +367,7 @@ test("justering by email, with drawn signatures", async () => {
 	await expect(
 		justering.getByRole("img", { name: "Signatur: Bo Berg" }),
 	).toBeVisible();
+	await expect(justering).toContainText("Test Testsson, mötesordförande");
 	shareUrl =
 		(await page
 			.getByRole("link", { name: "Visa det delade protokollet" })
@@ -416,6 +427,8 @@ test("the shared protocol and the PDF, without logging in", async ({
 test("a second meeting refers back to the first with #", async () => {
 	await startMeeting(boardUrl, "Extramöte", "2026-11-26T18:00");
 	secondUrl = page.url();
+	// The matter followed up from Övriga frågor is a point of its own.
+	await expect(point("Porten")).toContainText("Porten går trögt.");
 	const notes = point("Ekonomi").getByLabel("Anteckningar");
 	await notes.pressSequentially("Se #Styrelse");
 	const option = page.getByRole("option", { name: "Styrelsemöte, 12-11-2026" });

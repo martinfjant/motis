@@ -3,6 +3,7 @@ import { dirname } from "node:path";
 import type { Content, TDocumentDefinitions } from "pdfmake/interfaces";
 import { isSvgSignature } from "#/signature";
 import { formatInstant } from "../../meeting-time";
+import { ROLE_LABEL } from "../items";
 import {
 	attachmentLabel,
 	type Block,
@@ -156,12 +157,12 @@ function definition(
 				{ text: "Protokollet är justerat av:", margin: [0, 0, 0, 8] },
 				{
 					columns: doc.justering.reviewers.map((r) => ({
-						width: 200,
+						width: 140,
 						stack: [
 							r.signature
 								? isSvgSignature(r.signature)
-									? { svg: r.signature, fit: [180, 60] }
-									: { image: r.signature, fit: [180, 60] }
+									? { svg: r.signature, fit: [140, 55] }
+									: { image: r.signature, fit: [140, 55] }
 								: { text: " ", margin: [0, 0, 0, 40] },
 							{
 								canvas: [
@@ -169,7 +170,7 @@ function definition(
 										type: "line",
 										x1: 0,
 										y1: 2,
-										x2: 180,
+										x2: 140,
 										y2: 2,
 										lineWidth: 0.5,
 										lineColor: GREY,
@@ -177,6 +178,7 @@ function definition(
 								],
 							},
 							{ text: r.name, margin: [0, 4, 0, 0] },
+							{ text: ROLE_LABEL[r.role], color: GREY, fontSize: 9 },
 							{
 								text: `${r.signature ? "Signerat digitalt" : "Godkänt"} ${formatInstant(r.approvedAt)}`,
 								color: GREY,
@@ -184,7 +186,7 @@ function definition(
 							},
 						],
 					})),
-					columnGap: 24,
+					columnGap: 20,
 				},
 			],
 			unbreakable: true,
