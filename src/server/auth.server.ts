@@ -30,6 +30,12 @@ const toUser = (r: Record<string, unknown>): User => ({
 	emailVerified: r.email_verified_at != null,
 });
 
+/** The logged-in user, and whether they administer the whole site. */
+export type SessionUser = User & {
+	/** Listed in site_admins: may use /admin. */
+	siteAdmin: boolean;
+};
+
 export class AuthError extends Error {}
 
 const hashToken = (token: string) =>
@@ -114,20 +120,30 @@ export async function authenticate(
 export async function createSession(db: Client, userId: string) {
 	const token = randomBytes(32).toString("base64url");
 	const expires = new Date(Date.now() + SESSION_DAYS * 86_400_000);
-	await db.execute({
-		sql: "INSERT INTO sessions (id, user_id, expires_at) VALUES (?, ?, ?)",
-		args: [hashToken(token), userId, expires.toISOString()],
-	});
+	await db.batch(
+		[
+			{
+				sql: "INSERT INTO sessions (id, user_id, expires_at) VALUES (?, ?, ?)",
+				args: [hashToken(token), userId, expires.toISOString()],
+			},
+			{
+				sql: "UPDATE users SET last_login_at = ? WHERE id = ?",
+				args: [new Date().toISOString(), userId],
+			},
+		],
+		"write",
+	);
 	return { token, expires };
 }
 
 export async function getSessionUser(
 	db: Client,
 	token: string | undefined,
-): Promise<User | null> {
+): Promise<SessionUser | null> {
 	if (!token) return null;
 	const res = await db.execute({
-		sql: `SELECT u.id, u.email, u.name, u.email_verified_at, s.expires_at
+		sql: `SELECT u.id, u.email, u.name, u.email_verified_at, s.expires_at,
+            EXISTS (SELECT 1 FROM site_admins a WHERE a.user_id = u.id) AS site_admin
           FROM sessions s JOIN users u ON u.id = s.user_id
           WHERE s.id = ?`,
 		args: [hashToken(token)],
@@ -138,7 +154,7 @@ export async function getSessionUser(
 		await deleteSession(db, token);
 		return null;
 	}
-	return toUser(row);
+	return { ...toUser(row), siteAdmin: Number(row.site_admin) === 1 };
 }
 
 export async function deleteSession(db: Client, token: string | undefined) {

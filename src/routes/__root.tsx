@@ -82,6 +82,11 @@ function SiteHeader() {
 					className="text-3xl font-bold text-button sm:text-4xl no-underline [text-shadow:0_1px_3px_rgb(0_0_0/0.55)] hover:bg-transparent hover:text-button hover:underline hover:shadow-none active:bg-transparent active:shadow-none"
 				>
 					Mötis
+					{/* Still in beta: a β in the strong accent colour (between hover and pressed). */}
+					<span title="Beta" className="ml-1 inline-block text-accent-strong">
+						<span aria-hidden="true">β</span>
+						<span className="sr-only"> (beta)</span>
+					</span>
 				</Link>
 			</div>
 			{/* Between the name and the menu on wider screens; on phones it's under "Sök" in the menu. */}
@@ -119,7 +124,11 @@ function SiteHeader() {
 							</Link>
 						</li>
 						<li className={`${GLASS} flex`}>
-							<UserMenu name={user.name} onLogOut={handleLogOut} />
+							<UserMenu
+								name={user.name}
+								siteAdmin={user.siteAdmin}
+								onLogOut={handleLogOut}
+							/>
 						</li>
 					</ul>
 				) : (

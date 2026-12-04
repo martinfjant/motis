@@ -11,15 +11,18 @@ const MENU_ID = "user-menu";
 /**
  * The logged-in user's name with an icon (on small screens just the icon,
  * and the name at the top of the menu); clicking it opens a menu with
- * Mitt konto and Logga ut (Mina föreningar is the house button beside it). The menu is a popover: the browser
+ * Mitt konto, Administration (site admins only) and Logga ut (Mina föreningar is the house button beside it). The menu is a popover: the browser
  * opens and closes it, also on Escape or a click outside. It is placed under
  * the name with CSS anchor positioning.
  */
 export function UserMenu({
 	name,
+	siteAdmin,
 	onLogOut,
 }: {
 	name: string;
+	/** Shows Administration, for the site's own administrators. */
+	siteAdmin: boolean;
 	onLogOut: (e: React.FormEvent) => void;
 }) {
 	// Following a link doesn't reload the page, so close the menu when the
@@ -57,6 +60,13 @@ export function UserMenu({
 							Mitt konto
 						</LinkButton>
 					</li>
+					{siteAdmin && (
+						<li>
+							<LinkButton icon="lock" to="/admin" className={MENU_BUTTON}>
+								Administration
+							</LinkButton>
+						</li>
+					)}
 					<li>
 						<form onSubmit={onLogOut}>
 							<Button icon="log-out" type="submit" className={MENU_BUTTON}>

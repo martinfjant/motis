@@ -7,8 +7,10 @@ import {
 	createBoard,
 	getBoard,
 	listBoards,
+	listBoardTypes,
 	listMembers,
 	removeMember,
+	setBoardType,
 	setMemberRole,
 	setMemberTitle,
 	setMyTitle,
@@ -42,6 +44,12 @@ test("creator becomes admin and board is trimmed", async () => {
 		{
 			id: boardId,
 			name: "BRF Björken",
+			type: {
+				id: "brf",
+				name: "Bostadsrättsförening",
+				short: "BRF",
+				icon: "home",
+			},
 			role: "admin",
 			logo: null,
 			banner: null,
@@ -140,4 +148,34 @@ test("admins set titles when adding and can change anyone's; members only their 
 	await expect(
 		addMemberByEmail(db, anna, boardId, "x@example.se", "x".repeat(61)),
 	).rejects.toThrow(BoardError);
+});
+
+test("the kinds of association, in order", async () => {
+	expect(
+		(await listBoardTypes(db)).map((t) => [t.id, t.short, t.icon]),
+	).toEqual([
+		["brf", "BRF", "home"],
+		["if", "IF", "award"],
+		["ab", "AB", "briefcase"],
+		["ideell", "Ideell", "heart"],
+		["ovrig", "Övrig", "users"],
+	]);
+});
+
+test("a board gets the chosen type, which must exist", async () => {
+	const board = await createBoard(db, anna, "Nybacka IF", "if");
+	expect(board.type?.name).toBe("Idrottsförening");
+	expect((await getBoard(db, anna, board.id))?.type?.short).toBe("IF");
+	await expect(createBoard(db, anna, "X", "")).rejects.toThrow(BoardError);
+	await expect(createBoard(db, anna, "X", "kyrka")).rejects.toThrow(BoardError);
+});
+
+test("only admins change the type", async () => {
+	await addMemberByEmail(db, anna, boardId, "bo@example.se");
+	await expect(setBoardType(db, bo, boardId, "ab")).rejects.toThrow(BoardError);
+	await setBoardType(db, anna, boardId, "ab");
+	expect((await listBoards(db, bo))[0].type?.id).toBe("ab");
+	await expect(setBoardType(db, anna, boardId, "nej")).rejects.toThrow(
+		BoardError,
+	);
 });

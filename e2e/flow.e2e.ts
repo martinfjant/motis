@@ -116,6 +116,8 @@ test("signing up and setting up the board", async () => {
 
 	await page.getByRole("button", { name: "Ny styrelse" }).click();
 	await page.getByLabel("Föreningens namn").fill("BRF Provhuset");
+	// The radio button is hidden behind its box: click the text, as people do.
+	await page.getByText("Bostadsrättsförening", { exact: true }).click();
 	await page.getByRole("button", { name: "Skapa styrelse" }).click();
 	await expect(
 		page.getByRole("heading", { name: "BRF Provhuset", level: 1 }),

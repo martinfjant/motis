@@ -41,6 +41,11 @@ export function formatInstant(iso: string): string {
 	return `${part("day")}-${part("month")}-${part("year")} ${part("hour")}:${part("minute")}`;
 }
 
+/** Just the date of an instant, in Sweden: "04-12-2026". */
+export function formatInstantDate(iso: string): string {
+	return formatInstant(iso).split(" ")[0];
+}
+
 /** The current time in Sweden as "YYYY-MM-DDTHH:MM", wherever this runs. */
 export function stockholmStamp(date: Date): string {
 	const part = (type: Intl.DateTimeFormatPartTypes) =>

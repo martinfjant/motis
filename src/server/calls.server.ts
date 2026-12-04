@@ -114,6 +114,7 @@ export async function sendCall(
 					items,
 					url,
 				}),
+				{ boardId: board.id },
 			);
 			sent.push(r);
 		} catch (err) {

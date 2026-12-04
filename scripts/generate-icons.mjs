@@ -11,6 +11,8 @@ import { createRequire } from "node:module";
 const NAMES = [
 	"arrow-down",
 	"arrow-up",
+	"award",
+	"briefcase",
 	"calendar",
 	"check",
 	"check-circle",
@@ -23,6 +25,7 @@ const NAMES = [
 	"eye",
 	"eye-off",
 	"file-plus",
+	"heart",
 	"help-circle",
 	"home",
 	"info",
@@ -48,6 +51,7 @@ const NAMES = [
 	"user-check",
 	"user-minus",
 	"user-plus",
+	"users",
 	"x",
 	"x-circle",
 ];
