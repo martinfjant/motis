@@ -30,7 +30,16 @@ export const Route = createRootRoute({
 			{ name: "viewport", content: "width=device-width, initial-scale=1" },
 			{ title: "Mötis" },
 		],
-		links: [{ rel: "stylesheet", href: tailwindCss }],
+		links: [
+			{ rel: "stylesheet", href: tailwindCss },
+			// The balloon (Ionicons, MIT; see README): the .ico for browsers
+			// without SVG favicons, a PNG for iOS home screens, and the manifest
+			// with the larger sizes for Android.
+			{ rel: "icon", href: "/favicon.ico", sizes: "16x16 32x32 48x48" },
+			{ rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+			{ rel: "apple-touch-icon", href: "/icon-180.png" },
+			{ rel: "manifest", href: "/site.webmanifest" },
+		],
 	}),
 	shellComponent: RootDocument,
 	component: () => <Outlet />,
