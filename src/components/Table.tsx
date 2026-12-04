@@ -1,6 +1,41 @@
 import type { ComponentProps, ReactNode } from "react";
 
 /**
+ * A column heading: its name, or more. With short, the short form is shown
+ * (to keep a wide table narrow) and the full name is read out and shown on
+ * hover. hidden keeps the name for screen readers only (e.g. a column of
+ * buttons). sort makes the heading a sort control: say which way it is
+ * sorted, and wrap the heading's text in what changes the order (a link).
+ */
+export type Column =
+	| string
+	| {
+			label: string;
+			short?: string;
+			hidden?: boolean;
+			sort?: {
+				direction: "ascending" | "descending" | "none";
+				control: (heading: ReactNode) => ReactNode;
+			};
+	  };
+
+const labelOf = (c: Column) => (typeof c === "string" ? c : c.label);
+
+function Heading({ column }: { column: Column }) {
+	if (typeof column === "string") return column;
+	if (column.hidden) return <span className="sr-only">{column.label}</span>;
+	const text = column.short ? (
+		<span title={column.label}>
+			<span aria-hidden="true">{column.short}</span>
+			<span className="sr-only">{column.label}</span>
+		</span>
+	) : (
+		column.label
+	);
+	return column.sort ? column.sort.control(text) : text;
+}
+
+/**
  * A table with a caption and a header row. The rows go in as children:
  * <tr> with the first cell as <th scope="row"> (what the row is about) and
  * the rest as <td>. On phones each row becomes a small card: the row's
@@ -14,8 +49,8 @@ export function Table({
 	children,
 }: {
 	caption: ReactNode;
-	/** Column headings, each unique. */
-	columns: string[];
+	/** Column headings, each with a unique name. */
+	columns: Column[];
 	children: ReactNode;
 }) {
 	return (
@@ -29,11 +64,16 @@ export function Table({
 					<tr className="border-b border-line">
 						{columns.map((column) => (
 							<th
-								key={column}
+								key={labelOf(column)}
 								scope="col"
+								aria-sort={
+									typeof column === "string"
+										? undefined
+										: column.sort?.direction
+								}
 								className="px-2 py-1 text-left text-sm font-medium whitespace-nowrap text-muted"
 							>
-								{column}
+								<Heading column={column} />
 							</th>
 						))}
 					</tr>

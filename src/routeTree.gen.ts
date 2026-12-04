@@ -11,12 +11,14 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as GlomtLosenordRouteImport } from './routes/glomt-losenord'
 import { Route as KontoRouteImport } from './routes/konto'
 import { Route as LoggaInRouteImport } from './routes/logga-in'
 import { Route as RegistreraRouteImport } from './routes/registrera'
 import { Route as SokRouteImport } from './routes/sok'
 import { Route as UtkorgRouteImport } from './routes/utkorg'
+import { Route as AdminMejlRouteImport } from './routes/admin_.mejl'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiLiveRouteImport } from './routes/api/live'
 import { Route as BekraftaTokenRouteImport } from './routes/bekrafta.$token'
@@ -48,6 +50,11 @@ const SplatRoute = SplatRouteImport.update({
   path: '/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GlomtLosenordRoute = GlomtLosenordRouteImport.update({
   id: '/glomt-losenord',
   path: '/glomt-losenord',
@@ -76,6 +83,11 @@ const SokRoute = SokRouteImport.update({
 const UtkorgRoute = UtkorgRouteImport.update({
   id: '/utkorg',
   path: '/utkorg',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminMejlRoute = AdminMejlRouteImport.update({
+  id: '/admin_/mejl',
+  path: '/admin/mejl',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
@@ -191,12 +203,14 @@ const ApiJusteraTokenBilagorAttachmentIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
+  '/admin': typeof AdminRoute
   '/glomt-losenord': typeof GlomtLosenordRoute
   '/konto': typeof KontoRoute
   '/logga-in': typeof LoggaInRoute
   '/registrera': typeof RegistreraRoute
   '/sok': typeof SokRoute
   '/utkorg': typeof UtkorgRoute
+  '/admin/mejl': typeof AdminMejlRoute
   '/api/health': typeof ApiHealthRoute
   '/api/live': typeof ApiLiveRoute
   '/bekrafta/$token': typeof BekraftaTokenRoute
@@ -221,12 +235,14 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
+  '/admin': typeof AdminRoute
   '/glomt-losenord': typeof GlomtLosenordRoute
   '/konto': typeof KontoRoute
   '/logga-in': typeof LoggaInRoute
   '/registrera': typeof RegistreraRoute
   '/sok': typeof SokRoute
   '/utkorg': typeof UtkorgRoute
+  '/admin/mejl': typeof AdminMejlRoute
   '/api/health': typeof ApiHealthRoute
   '/api/live': typeof ApiLiveRoute
   '/bekrafta/$token': typeof BekraftaTokenRoute
@@ -251,12 +267,14 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
+  '/admin': typeof AdminRoute
   '/glomt-losenord': typeof GlomtLosenordRoute
   '/konto': typeof KontoRoute
   '/logga-in': typeof LoggaInRoute
   '/registrera': typeof RegistreraRoute
   '/sok': typeof SokRoute
   '/utkorg': typeof UtkorgRoute
+  '/admin_/mejl': typeof AdminMejlRoute
   '/api/health': typeof ApiHealthRoute
   '/api/live': typeof ApiLiveRoute
   '/bekrafta/$token': typeof BekraftaTokenRoute
@@ -283,12 +301,14 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/$'
+    | '/admin'
     | '/glomt-losenord'
     | '/konto'
     | '/logga-in'
     | '/registrera'
     | '/sok'
     | '/utkorg'
+    | '/admin/mejl'
     | '/api/health'
     | '/api/live'
     | '/bekrafta/$token'
@@ -313,12 +333,14 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/$'
+    | '/admin'
     | '/glomt-losenord'
     | '/konto'
     | '/logga-in'
     | '/registrera'
     | '/sok'
     | '/utkorg'
+    | '/admin/mejl'
     | '/api/health'
     | '/api/live'
     | '/bekrafta/$token'
@@ -342,12 +364,14 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/$'
+    | '/admin'
     | '/glomt-losenord'
     | '/konto'
     | '/logga-in'
     | '/registrera'
     | '/sok'
     | '/utkorg'
+    | '/admin_/mejl'
     | '/api/health'
     | '/api/live'
     | '/bekrafta/$token'
@@ -373,12 +397,14 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SplatRoute: typeof SplatRoute
+  AdminRoute: typeof AdminRoute
   GlomtLosenordRoute: typeof GlomtLosenordRoute
   KontoRoute: typeof KontoRoute
   LoggaInRoute: typeof LoggaInRoute
   RegistreraRoute: typeof RegistreraRoute
   SokRoute: typeof SokRoute
   UtkorgRoute: typeof UtkorgRoute
+  AdminMejlRoute: typeof AdminMejlRoute
   ApiHealthRoute: typeof ApiHealthRoute
   ApiLiveRoute: typeof ApiLiveRoute
   BekraftaTokenRoute: typeof BekraftaTokenRoute
@@ -410,6 +436,13 @@ declare module '@tanstack/react-router' {
       path: '/$'
       fullPath: '/$'
       preLoaderRoute: typeof SplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/glomt-losenord': {
@@ -452,6 +485,13 @@ declare module '@tanstack/react-router' {
       path: '/utkorg'
       fullPath: '/utkorg'
       preLoaderRoute: typeof UtkorgRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin_/mejl': {
+      id: '/admin_/mejl'
+      path: '/admin/mejl'
+      fullPath: '/admin/mejl'
+      preLoaderRoute: typeof AdminMejlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/health': {
@@ -621,12 +661,14 @@ const StyrelserBoardIdRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SplatRoute: SplatRoute,
+  AdminRoute: AdminRoute,
   GlomtLosenordRoute: GlomtLosenordRoute,
   KontoRoute: KontoRoute,
   LoggaInRoute: LoggaInRoute,
   RegistreraRoute: RegistreraRoute,
   SokRoute: SokRoute,
   UtkorgRoute: UtkorgRoute,
+  AdminMejlRoute: AdminMejlRoute,
   ApiHealthRoute: ApiHealthRoute,
   ApiLiveRoute: ApiLiveRoute,
   BekraftaTokenRoute: BekraftaTokenRoute,

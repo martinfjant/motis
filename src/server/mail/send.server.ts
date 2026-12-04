@@ -20,9 +20,28 @@ export class MailError extends Error {}
  * goes to the outbox (/utkorg) instead, so every flow can be followed
  * without sending anything.
  */
-export async function sendMail(db: Client, mail: Mail): Promise<void> {
+export async function sendMail(
+	db: Client,
+	mail: Mail,
+	/** The board it is sent for, if any; counted on /admin. */
+	{ boardId }: { boardId?: string } = {},
+): Promise<void> {
 	const config = mailConfig();
-	if (config) return sendWithResend(config, mail);
+	if (config) await sendWithResend(config, mail);
+	else await saveToOutbox(db, mail);
+	// Only for statistics: the email is sent, so a failure here mustn't
+	// make it look as if it wasn't.
+	try {
+		await db.execute({
+			sql: "INSERT INTO mail_log (board_id, sent_at) VALUES (?, ?)",
+			args: [boardId ?? null, new Date().toISOString()],
+		});
+	} catch (err) {
+		console.error("Could not log a sent email:", err);
+	}
+}
+
+async function saveToOutbox(db: Client, mail: Mail) {
 	await db.execute({
 		sql: `INSERT INTO outbox (id, to_address, subject, text, html, created_at)
           VALUES (?, ?, ?, ?, ?, ?)`,

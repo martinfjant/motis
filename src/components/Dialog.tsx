@@ -1,4 +1,4 @@
-import { type ReactNode, useId, useRef } from "react";
+import { type ReactNode, useEffect, useId, useRef } from "react";
 import { Button } from "./Button";
 import type { IconName } from "./Icon";
 import { IconButton } from "./IconButton";
@@ -67,5 +67,50 @@ export function Dialog({
 				{children(close)}
 			</dialog>
 		</>
+	);
+}
+
+/**
+ * A modal dialog opened from code rather than by its own button: shown
+ * while open is true. Closing it (the cross, Escape) calls onClose, which
+ * should set open to false.
+ */
+export function ModalDialog({
+	open,
+	title,
+	onClose,
+	children,
+}: {
+	open: boolean;
+	title: ReactNode;
+	onClose: () => void;
+	children: ReactNode;
+}) {
+	const dialog = useRef<HTMLDialogElement>(null);
+	const headingId = useId();
+	useEffect(() => {
+		const d = dialog.current;
+		if (open && d && !d.open) d.showModal();
+		if (!open && d?.open) d.close();
+	}, [open]);
+	return (
+		<dialog
+			ref={dialog}
+			aria-labelledby={headingId}
+			className={dialogStyle}
+			onClose={onClose}
+		>
+			<div className="flex items-start justify-between gap-4">
+				<h2 id={headingId} className="text-2xl">
+					{title}
+				</h2>
+				<IconButton
+					icon="x"
+					label="Stäng"
+					onClick={() => dialog.current?.close()}
+				/>
+			</div>
+			{children}
+		</dialog>
 	);
 }

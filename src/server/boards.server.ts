@@ -3,9 +3,23 @@ import type { Client, Row } from "@libsql/client";
 import { defaultTemplateStatements } from "./default-template";
 
 export type Role = "admin" | "member";
+
+/** A kind of association, e.g. bostadsrättsförening (board_types). */
+export type BoardType = {
+	id: string;
+	/** "Bostadsrättsförening". */
+	name: string;
+	/** "BRF", for tight places. */
+	short: string;
+	/** One of the app's icon names; check with isIconName before drawing. */
+	icon: string;
+};
+
 export type Board = {
 	id: string;
 	name: string;
+	/** Null only if the board's type was removed from board_types. */
+	type: BoardType | null;
 	role: Role;
 	/** The board's own logo and banner picture, as addresses, if chosen. */
 	logo: string | null;
@@ -33,19 +47,62 @@ export type UnregisteredMember = {
 
 export class BoardError extends Error {}
 
+/** The kinds of association to choose from, in the order they are offered. */
+export async function listBoardTypes(db: Client): Promise<BoardType[]> {
+	const res = await db.execute(
+		"SELECT id, name, short, icon FROM board_types ORDER BY position, name",
+	);
+	return res.rows.map((r) => ({
+		id: String(r.id),
+		name: String(r.name),
+		short: String(r.short),
+		icon: String(r.icon),
+	}));
+}
+
+async function requireBoardType(db: Client, typeId: string) {
+	const types = await listBoardTypes(db);
+	const type = types.find((t) => t.id === typeId);
+	if (!type) throw new BoardError("Välj vilken sorts förening det är.");
+	return type;
+}
+
+/** The board's type from a row with type_id, type_name, type_short, type_icon. */
+function typeOf(r: Row): BoardType | null {
+	return r.type_id == null || r.type_name == null
+		? null
+		: {
+				id: String(r.type_id),
+				name: String(r.type_name),
+				short: String(r.type_short),
+				icon: String(r.type_icon),
+			};
+}
+
+/** Columns for typeOf, with boards as b. */
+const TYPE_COLUMNS =
+	"b.type_id, t.name AS type_name, t.short AS type_short, t.icon AS type_icon";
+const TYPE_JOIN = "LEFT JOIN board_types t ON t.id = b.type_id";
+
+/**
+ * Creates a board with the user as its administrator. typeId is a
+ * board_types id; the form always sends one, the default is for tests.
+ */
 export async function createBoard(
 	db: Client,
 	userId: string,
 	nameInput: string,
+	typeId = "brf",
 ): Promise<Board> {
 	const name = nameInput.trim();
 	if (!name) throw new BoardError("Ange ett namn på styrelsen.");
+	const type = await requireBoardType(db, typeId);
 	const id = randomUUID();
 	await db.batch(
 		[
 			{
-				sql: "INSERT INTO boards (id, name, created_by) VALUES (?, ?, ?)",
-				args: [id, name, userId],
+				sql: "INSERT INTO boards (id, name, created_by, type_id) VALUES (?, ?, ?, ?)",
+				args: [id, name, userId, type.id],
 			},
 			{
 				sql: "INSERT INTO board_memberships (board_id, user_id, role) VALUES (?, ?, 'admin')",
@@ -58,6 +115,7 @@ export async function createBoard(
 	return {
 		id,
 		name,
+		type,
 		role: "admin",
 		logo: null,
 		banner: null,
@@ -89,14 +147,15 @@ export function imageUrl(key: unknown): string | null {
 
 export async function listBoards(db: Client, userId: string): Promise<Board[]> {
 	const res = await db.execute({
-		sql: `SELECT b.id, b.name, b.logo_key, b.banner_key, m.role, m.title FROM boards b
-          JOIN board_memberships m ON m.board_id = b.id
+		sql: `SELECT b.id, b.name, b.logo_key, b.banner_key, m.role, m.title, ${TYPE_COLUMNS}
+          FROM boards b JOIN board_memberships m ON m.board_id = b.id ${TYPE_JOIN}
           WHERE m.user_id = ? ORDER BY b.name`,
 		args: [userId],
 	});
 	return res.rows.map((r) => ({
 		id: String(r.id),
 		name: String(r.name),
+		type: typeOf(r),
 		role: r.role as Role,
 		...boardLook(r),
 		title: String(r.title),
@@ -110,8 +169,8 @@ export async function getBoard(
 	boardId: string,
 ): Promise<Board | null> {
 	const res = await db.execute({
-		sql: `SELECT b.id, b.name, b.logo_key, b.banner_key, m.role, m.title FROM boards b
-          JOIN board_memberships m ON m.board_id = b.id
+		sql: `SELECT b.id, b.name, b.logo_key, b.banner_key, m.role, m.title, ${TYPE_COLUMNS}
+          FROM boards b JOIN board_memberships m ON m.board_id = b.id ${TYPE_JOIN}
           WHERE b.id = ? AND m.user_id = ?`,
 		args: [boardId, userId],
 	});
@@ -120,6 +179,7 @@ export async function getBoard(
 		? {
 				id: String(r.id),
 				name: String(r.name),
+				type: typeOf(r),
 				role: r.role as Role,
 				...boardLook(r),
 				title: String(r.title),
@@ -451,4 +511,19 @@ function cleanTitle(input: string) {
 	const title = input.trim();
 	if (title.length > 60) throw new BoardError("Titeln är för lång.");
 	return title;
+}
+
+/** Admins change what kind of association the board is. */
+export async function setBoardType(
+	db: Client,
+	actorId: string,
+	boardId: string,
+	typeId: string,
+) {
+	await requireAdmin(db, actorId, boardId);
+	const type = await requireBoardType(db, typeId);
+	await db.execute({
+		sql: "UPDATE boards SET type_id = ? WHERE id = ?",
+		args: [type.id, boardId],
+	});
 }

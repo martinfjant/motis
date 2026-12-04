@@ -1,5 +1,7 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
+import { BoardTypeChoice } from "#/components/BoardTypeChoice";
+import { BoardTypeIcon } from "#/components/BoardTypeIcon";
 import { Button } from "#/components/Button";
 import { MeetingTime } from "#/components/DateTime";
 import { Dialog } from "#/components/Dialog";
@@ -14,18 +16,24 @@ import { Section } from "#/components/Section";
 import { VerifyEmailNotice } from "#/components/VerifyEmailNotice";
 import { daysUntilText } from "#/meeting-time";
 import { getUpcomingMeetings } from "#/server/agendas.functions";
-import { createBoard, getMyBoards } from "#/server/boards.functions";
+import {
+	createBoard,
+	getBoardTypes,
+	getMyBoards,
+} from "#/server/boards.functions";
+import type { BoardType } from "#/server/boards.server";
 import type { UpcomingMeeting } from "#/server/meetings.server";
 
 // The start page: "Mina föreningar" when logged in, otherwise a welcome.
 export const Route = createFileRoute("/")({
 	loader: async ({ context }) => {
 		if (!context.user) return null;
-		const [boards, upcoming] = await Promise.all([
+		const [boards, upcoming, types] = await Promise.all([
 			getMyBoards(),
 			getUpcomingMeetings(),
+			getBoardTypes(),
 		]);
-		return { boards, upcoming };
+		return { boards, upcoming, types };
 	},
 	component: Home,
 });
@@ -53,9 +61,11 @@ function Home() {
 function MyAssociations({
 	boards,
 	upcoming,
+	types,
 }: {
 	boards: Awaited<ReturnType<typeof getMyBoards>>;
 	upcoming: UpcomingMeeting[];
+	types: BoardType[];
 }) {
 	const { user } = Route.useRouteContext();
 	const router = useRouter();
@@ -69,11 +79,13 @@ function MyAssociations({
 		e.preventDefault();
 		if (pending) return; // already saving: ignore a second press
 		const form = e.currentTarget;
-		const name = String(new FormData(form).get("name"));
+		const fields = new FormData(form);
+		const name = String(fields.get("name"));
+		const typeId = String(fields.get("typeId") ?? "");
 		setPending(true);
 		setError(null);
 		try {
-			const board = await createBoard({ data: { name } });
+			const board = await createBoard({ data: { name, typeId } });
 			close();
 			setPending(false);
 			await router.navigate({
@@ -95,13 +107,20 @@ function MyAssociations({
 				{boards.length === 0 ? (
 					<p>Du är inte med i någon förening ännu.</p>
 				) : (
-					<ul className="list-disc pl-6">
+					<ul className="space-y-1">
 						{boards.map((b) => (
-							<li key={b.id}>
-								<Link to="/styrelser/$boardId" params={{ boardId: b.id }}>
-									{b.name}
-								</Link>{" "}
-								({b.role === "admin" ? "administratör" : "ledamot"})
+							<li key={b.id} className="flex items-baseline gap-2">
+								{/* The kind of association, instead of a bullet. */}
+								<span title={b.type?.name}>
+									<BoardTypeIcon icon={b.type?.icon} />
+								</span>
+								<span>
+									<Link to="/styrelser/$boardId" params={{ boardId: b.id }}>
+										{b.name}
+									</Link>{" "}
+									({b.type ? `${b.type.short}, ` : ""}
+									{b.role === "admin" ? "administratör" : "ledamot"})
+								</span>
 							</li>
 						))}
 					</ul>
@@ -118,6 +137,7 @@ function MyAssociations({
 							<Field id="name" label="Föreningens namn">
 								<Input name="name" required />
 							</Field>
+							<BoardTypeChoice types={types} />
 							<ErrorMessage error={error} />
 							<p>
 								<Button icon="plus" type="submit" aria-busy={pending}>

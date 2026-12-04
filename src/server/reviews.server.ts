@@ -320,6 +320,7 @@ export async function sendForReview(
 					url: appUrl(`/justera/${token}`),
 					days: REVIEW_LINK_DAYS,
 				}),
+				{ boardId: board.id },
 			);
 		} catch (err) {
 			if (!(err instanceof MailError)) throw err;
@@ -525,6 +526,7 @@ async function notifySender(
 		await sendMail(
 			db,
 			reviewDecidedMail({ ...mail, reviewerName: found.review.name, comment }),
+			{ boardId: protocol.boardId },
 		);
 		return;
 	}
@@ -533,5 +535,6 @@ async function notifySender(
 		await sendMail(
 			db,
 			reviewDoneMail({ ...mail, reviewers: round.reviews.map((r) => r.name) }),
+			{ boardId: protocol.boardId },
 		);
 }

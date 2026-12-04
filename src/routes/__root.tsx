@@ -119,7 +119,11 @@ function SiteHeader() {
 							</Link>
 						</li>
 						<li className={`${GLASS} flex`}>
-							<UserMenu name={user.name} onLogOut={handleLogOut} />
+							<UserMenu
+								name={user.name}
+								siteAdmin={user.siteAdmin}
+								onLogOut={handleLogOut}
+							/>
 						</li>
 					</ul>
 				) : (

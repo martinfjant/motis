@@ -6,6 +6,8 @@ import {
 } from "@tanstack/react-router";
 import { useState } from "react";
 import { BoardImagesSection } from "#/components/BoardImagesSection";
+import { BoardTypeChoice } from "#/components/BoardTypeChoice";
+import { BoardTypeIcon } from "#/components/BoardTypeIcon";
 import { Breadcrumbs } from "#/components/Breadcrumbs";
 import { Button } from "#/components/Button";
 import { useConfirm } from "#/components/ConfirmDialog";
@@ -24,25 +26,28 @@ import {
 	addMember,
 	changeMemberRole,
 	getBoardDetails,
+	getBoardTypes,
 	linkUnregistered,
 	removeBoardMember,
 	removeUnregistered,
+	setBoardType,
 	setMemberTitle,
 	updateUnregistered,
 } from "#/server/boards.functions";
 import type { UnregisteredMember } from "#/server/boards.server";
 
-// Board settings: logo and banner, templates and members, kept off the overview so that
+// Board settings: logo and banner, the kind of association, templates and members, kept off the overview so that
 // page can focus on agendas and protocols.
 export const Route = createFileRoute("/styrelser/$boardId/installningar")({
 	loader: async ({ params }) => {
 		const data = { boardId: params.boardId };
-		const [details, overview] = await Promise.all([
+		const [details, overview, types] = await Promise.all([
 			getBoardDetails({ data }),
 			getBoardOverview({ data }),
+			getBoardTypes(),
 		]);
 		if (!details || !overview) throw notFound();
-		return { ...details, templates: overview.templates };
+		return { ...details, templates: overview.templates, types };
 	},
 	notFoundComponent: () => (
 		<Main>
@@ -57,12 +62,13 @@ export const Route = createFileRoute("/styrelser/$boardId/installningar")({
 });
 
 function Settings() {
-	const { board, members, unregistered, currentUserId, templates } =
+	const { board, members, unregistered, currentUserId, templates, types } =
 		Route.useLoaderData();
 	const router = useRouter();
 	const isAdmin = board.role === "admin";
 	const [error, setError] = useState<string | null>(null);
 	const [added, setAdded] = useState<string | null>(null);
+	const [typeSaved, setTypeSaved] = useState(false);
 
 	async function run(action: () => Promise<unknown>, after?: () => void) {
 		setError(null);
@@ -129,6 +135,41 @@ function Settings() {
 				banner={board.banner}
 				canEdit={isAdmin}
 			/>
+
+			<Section id="board-type" title="Sorts förening">
+				{isAdmin ? (
+					<Form
+						onSubmit={(e) => {
+							e.preventDefault();
+							const typeId = String(
+								new FormData(e.currentTarget).get("typeId") ?? "",
+							);
+							setTypeSaved(false);
+							run(
+								() => setBoardType({ data: { boardId: board.id, typeId } }),
+								() => setTypeSaved(true),
+							);
+						}}
+					>
+						<BoardTypeChoice
+							types={types}
+							defaultValue={board.type?.id}
+							legend={`Vad är ${board.name} för sorts förening?`}
+						/>
+						<p>
+							<Button icon="save" type="submit">
+								Spara
+							</Button>
+							{typeSaved && <Notice>Sparat.</Notice>}
+						</p>
+					</Form>
+				) : (
+					<p>
+						<BoardTypeIcon icon={board.type?.icon} />{" "}
+						{board.type?.name ?? "Inte vald"}
+					</p>
+				)}
+			</Section>
 
 			<Section id="templates" title="Mallar">
 				{templates.length === 0 ? (

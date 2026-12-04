@@ -17,10 +17,31 @@ export const getMyBoards = createServerFn({ method: "GET" }).handler(
 );
 
 export const createBoard = createServerFn({ method: "POST" })
-	.validator((d: unknown) => ({ name: str(obj(d).name) }))
+	.validator((d: unknown) => ({
+		name: str(obj(d).name),
+		typeId: str(obj(d).typeId),
+	}))
 	.handler(async ({ data }) => {
 		const { db, user, boards } = await ctx();
-		return boards.createBoard(db, user.id, data.name);
+		return boards.createBoard(db, user.id, data.name, data.typeId);
+	});
+
+/** The kinds of association a board can be (bostadsrättsförening…). */
+export const getBoardTypes = createServerFn({ method: "GET" }).handler(
+	async () => {
+		const { db, boards } = await ctx();
+		return boards.listBoardTypes(db);
+	},
+);
+
+export const setBoardType = createServerFn({ method: "POST" })
+	.validator((d: unknown) => ({
+		boardId: str(obj(d).boardId),
+		typeId: str(obj(d).typeId),
+	}))
+	.handler(async ({ data }) => {
+		const { db, user, boards } = await ctx();
+		await boards.setBoardType(db, user.id, data.boardId, data.typeId);
 	});
 
 export const getBoardDetails = createServerFn({ method: "GET" })
