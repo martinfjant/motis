@@ -99,3 +99,32 @@ Still to check on the first deploy: backups of the database, and response
 times with the app and the database in different regions. For limiting
 login attempts per IP address, set up the Bunny edge rule and
 `CLIENT_IP_HEADER` described in `.env.example`.
+
+## Site administrators
+
+Site administrators see `/admin` (statistics, all associations and
+accounts, emails to users). There is deliberately no button to make
+someone one: it is done in the database, so a stolen administrator login
+can't create more. The account must exist first.
+
+```sql
+-- Make an account a site administrator
+INSERT INTO site_admins (user_id)
+SELECT id FROM users WHERE email = 'namn@example.se';
+
+-- Take it away again
+DELETE FROM site_admins
+WHERE user_id = (SELECT id FROM users WHERE email = 'namn@example.se');
+
+-- Who is one
+SELECT u.name, u.email FROM site_admins a JOIN users u ON u.id = a.user_id;
+```
+
+The script does the same, against `local.db`, or against production with
+the database settings in the environment:
+
+```bash
+node scripts/make-site-admin.mjs namn@example.se [--remove]
+BUNNY_DATABASE_URL=… BUNNY_DATABASE_AUTH_TOKEN=… \
+  node scripts/make-site-admin.mjs namn@example.se
+```

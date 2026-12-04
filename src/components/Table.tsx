@@ -41,21 +41,26 @@ function Heading({ column }: { column: Column }) {
  * the rest as <td>. On phones each row becomes a small card: the row's
  * heading, then each cell under its label (give cells a label, the column's
  * name). From sm up it is an ordinary table, scrolling sideways on its own
- * if it is wider than the screen.
+ * if it is wider than the screen. compact halves the space between the
+ * columns and lets the row headings wrap, for a table with many columns.
  */
 export function Table({
 	caption,
 	columns,
+	compact = false,
 	children,
 }: {
 	caption: ReactNode;
 	/** Column headings, each with a unique name. */
 	columns: Column[];
+	compact?: boolean;
 	children: ReactNode;
 }) {
 	return (
 		<div className="overflow-x-auto">
-			<table className="w-full border-collapse max-sm:block">
+			<table
+				className={`w-full border-collapse max-sm:block ${compact ? "sm:[&_td]:px-1 sm:[&_th]:px-1 [&_tbody_th]:whitespace-normal" : ""}`}
+			>
 				<caption className="caption-top py-2 text-left text-lg font-semibold max-sm:block">
 					{caption}
 				</caption>

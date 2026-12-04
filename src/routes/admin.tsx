@@ -618,6 +618,7 @@ function UsersSection({
 			) : (
 				<Table
 					caption={`${users.total} ${users.total === 1 ? "konto" : "konton"}`}
+					compact
 					columns={[
 						col("Namn", undefined, "namn", false),
 						col("E-postadress", "E-post", "epost", false),
