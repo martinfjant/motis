@@ -52,7 +52,7 @@ function PublicAgenda() {
 		>
 			<Main>
 				{/* Same spacing as Main, which this article sits in. */}
-				<article className="space-y-2.5">
+				<article className="space-y-4">
 					<PageHeader title={`Dagordning: ${agenda.title}`} context={boardName}>
 						<MeetingDetails
 							meetingAt={agenda.meetingAt}

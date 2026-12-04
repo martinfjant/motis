@@ -29,7 +29,7 @@ export function ProtocolDisplay({
 					location={protocol.location}
 				/>
 			</Section>
-			<Section id="points" title="Dagordning">
+			<Section id="points" title={pointsTitle(protocol.closedAt)}>
 				<ProtocolPointList items={items} />
 			</Section>
 			<ProtocolHistory closedAt={protocol.closedAt} edits={edits} />
@@ -90,6 +90,13 @@ export function JusteringSignatures({
 		</>
 	);
 }
+
+/**
+ * What the points are called: the agenda while the meeting goes on, the
+ * protocol once it is over (that is what is justerat and signed).
+ */
+export const pointsTitle = (closedAt: string | null) =>
+	closedAt ? "Protokoll" : "Dagordning";
 
 /** When the protocol was closed, and every editing session after that. */
 export function ProtocolHistory({

@@ -564,7 +564,6 @@ test("public protocol: only readable once closed, with just what the page needs"
 		status: "open",
 		board: {
 			name: "BRF Björken",
-			background: "standard",
 			logo: null,
 			banner: null,
 		},

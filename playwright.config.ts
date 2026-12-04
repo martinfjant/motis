@@ -27,7 +27,9 @@ export default defineConfig({
 	},
 	projects: [{ name: "webkit", use: { ...devices["Desktop Safari"] } }],
 	webServer: {
-		command: `rm -rf e2e/.data && mkdir -p e2e/.data && vite dev --port ${PORT} --strictPort`,
+		// --bypass-lock: Vite otherwise refuses to start while the development
+		// server on 3000 runs. This one has its own port and database.
+		command: `rm -rf e2e/.data && mkdir -p e2e/.data && vite dev --port ${PORT} --strictPort --bypass-lock`,
 		url: `http://localhost:${PORT}`,
 		reuseExistingServer: false,
 		timeout: 120_000,

@@ -79,7 +79,7 @@ function StaticPage() {
 
 	return (
 		<Main>
-			<article className="space-y-2.5">
+			<article className="space-y-4">
 				<PageHeader title={page.title}>
 					{page.updated && (
 						<p>

@@ -9,8 +9,9 @@ const MENU_BUTTON = "w-full mr-0! text-left";
 const MENU_ID = "user-menu";
 
 /**
- * The logged-in user's name with an icon; clicking it opens a menu with
- * Mina föreningar, Mitt konto and Logga ut. The menu is a popover: the browser
+ * The logged-in user's name with an icon (on small screens just the icon,
+ * and the name at the top of the menu); clicking it opens a menu with
+ * Mitt konto and Logga ut (Mina föreningar is the house button beside it). The menu is a popover: the browser
  * opens and closes it, also on Escape or a click outside. It is placed under
  * the name with CSS anchor positioning.
  */
@@ -35,10 +36,11 @@ export function UserMenu({
 			<button
 				type="button"
 				popoverTarget={MENU_ID}
-				className="flex w-full items-center gap-2 rounded-xl px-3 whitespace-nowrap sm:px-5 [anchor-name:--user-menu] hover:bg-surface-muted"
+				className="flex w-full items-center gap-2 rounded-xl px-3 whitespace-nowrap md:px-5 [anchor-name:--user-menu] hover:bg-surface-muted"
 			>
 				<Icon name="user" className="size-5" />
-				{name}
+				{/* On small screens only the icon; the name is then in the menu. */}
+				<span className="max-md:sr-only">{name}</span>
 			</button>
 			<div
 				id={MENU_ID}
@@ -48,22 +50,8 @@ export function UserMenu({
 			>
 				{/* The buttons all as wide as the widest, text lined up on the left. */}
 				<ul className="flex flex-col gap-2">
-					<li>
-						<LinkButton icon="home" to="/" className={MENU_BUTTON}>
-							Mina föreningar
-						</LinkButton>
-					</li>
-					{/* The header's search field is hidden on small screens. */}
-					<li className="md:hidden">
-						<LinkButton
-							icon="search"
-							to="/sok"
-							search={{ q: "" }}
-							className={MENU_BUTTON}
-						>
-							Sök
-						</LinkButton>
-					</li>
+					{/* Who is logged in, on small screens where the button shows only the icon. */}
+					<li className="px-1 font-medium md:hidden">{name}</li>
 					<li>
 						<LinkButton icon="user" to="/konto" className={MENU_BUTTON}>
 							Mitt konto

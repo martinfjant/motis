@@ -9,7 +9,6 @@ import {
 	listBoards,
 	listMembers,
 	removeMember,
-	setBackground,
 	setMemberRole,
 	setMemberTitle,
 	setMyTitle,
@@ -44,7 +43,6 @@ test("creator becomes admin and board is trimmed", async () => {
 			id: boardId,
 			name: "BRF Björken",
 			role: "admin",
-			background: "standard",
 			logo: null,
 			banner: null,
 			title: "",
@@ -103,20 +101,6 @@ test("members can leave, admins can remove others", async () => {
 	expect((await listMembers(db, anna, boardId)).map((m) => m.userId)).toEqual([
 		anna,
 	]);
-});
-
-test("admins choose a known background pattern", async () => {
-	await addMemberByEmail(db, anna, boardId, "bo@example.se");
-	await setBackground(db, anna, boardId, "honeycomb");
-	expect((await getBoard(db, bo, boardId))?.background).toBe("honeycomb");
-	await expect(setBackground(db, bo, boardId, "hearts")).rejects.toThrow(
-		BoardError,
-	);
-	await expect(setBackground(db, anna, boardId, "url(evil)")).rejects.toThrow(
-		BoardError,
-	);
-	await setBackground(db, anna, boardId, "standard");
-	expect((await getBoard(db, anna, boardId))?.background).toBe("standard");
 });
 
 test("members set their own title per board", async () => {

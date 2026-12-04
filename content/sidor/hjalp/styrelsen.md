@@ -41,6 +41,5 @@ punkter efter hur era möten brukar se ut.
 
 ## Utseende
 
-Administratörer kan välja ett bakgrundsmönster och ladda upp föreningens
-logotyp och en bild. Logotypen syns vid rubriken och i nedladdade
+Administratörer kan ladda upp föreningens logotyp och en bild. Logotypen syns vid rubriken och i nedladdade
 protokoll.

@@ -670,7 +670,7 @@ export async function deleteItem(
 export async function getPublicAgenda(db: Client, shareId: string) {
 	if (!shareId) return null;
 	const res = await db.execute({
-		sql: `SELECT a.*, b.name AS board_name, b.background AS board_background, b.logo_key AS board_logo_key, b.banner_key AS board_banner_key FROM agendas a
+		sql: `SELECT a.*, b.name AS board_name, b.logo_key AS board_logo_key, b.banner_key AS board_banner_key FROM agendas a
           JOIN boards b ON b.id = a.board_id WHERE a.share_id = ?`,
 		args: [shareId],
 	});

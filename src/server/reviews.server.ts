@@ -351,7 +351,7 @@ async function reviewForToken(db: Client, token: string, now: Date) {
 	const info = await checkToken(db, "review", token, now);
 	if (!info) return null;
 	const res = await db.execute({
-		sql: `SELECT r.*, p.board_id, b.name AS board_name, b.background AS board_background, b.logo_key AS board_logo_key, b.banner_key AS board_banner_key
+		sql: `SELECT r.*, p.board_id, b.name AS board_name, b.logo_key AS board_logo_key, b.banner_key AS board_banner_key
           FROM protocol_reviews r
           JOIN protocols p ON p.id = r.protocol_id
           JOIN boards b ON b.id = p.board_id

@@ -73,7 +73,7 @@ function Board() {
 
 	return (
 		<Main>
-			<Breadcrumbs>
+			<Breadcrumbs current={board.name}>
 				<Link to="/">Mina föreningar</Link>
 			</Breadcrumbs>
 			<PageHeader title={board.name}>

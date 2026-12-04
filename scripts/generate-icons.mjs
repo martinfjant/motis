@@ -13,6 +13,7 @@ const NAMES = [
 	"arrow-up",
 	"calendar",
 	"check",
+	"check-circle",
 	"chevron-down",
 	"clock",
 	"copy",
@@ -37,6 +38,7 @@ const NAMES = [
 	"save",
 	"search",
 	"send",
+	"smartphone",
 	"square",
 	"trash-2",
 	"upload",
@@ -64,6 +66,30 @@ const CUSTOM = {
 		["path", { d: "M6 15V9l3 3 3-3v6" }],
 		["line", { x1: "17", y1: "9", x2: "17", y2: "15" }],
 		["polyline", { points: "14.5 12.5 17 15 19.5 12.5" }],
+	],
+	// An eraser lying on its side, rubbing along a line.
+	eraser: [
+		["path", { d: "M20 20H9" }],
+		[
+			"path",
+			{
+				d: "M9 20l-5-5a1.5 1.5 0 0 1 0-2.1l9.4-9.4a1.5 1.5 0 0 1 2.1 0l5 5a1.5 1.5 0 0 1 0 2.1L11 20",
+			},
+		],
+		["line", { x1: "8.5", y1: "8.5", x2: "15.5", y2: "15.5" }],
+	],
+	// A keyboard: two rows of keys and a space bar.
+	keyboard: [
+		["rect", { x: "2", y: "5", width: "20", height: "14", rx: "2", ry: "2" }],
+		["line", { x1: "6", y1: "9", x2: "6.01", y2: "9" }],
+		["line", { x1: "10", y1: "9", x2: "10.01", y2: "9" }],
+		["line", { x1: "14", y1: "9", x2: "14.01", y2: "9" }],
+		["line", { x1: "18", y1: "9", x2: "18.01", y2: "9" }],
+		["line", { x1: "6", y1: "12", x2: "6.01", y2: "12" }],
+		["line", { x1: "10", y1: "12", x2: "10.01", y2: "12" }],
+		["line", { x1: "14", y1: "12", x2: "14.01", y2: "12" }],
+		["line", { x1: "18", y1: "12", x2: "18.01", y2: "12" }],
+		["line", { x1: "8", y1: "15.5", x2: "16", y2: "15.5" }],
 	],
 	// A page with a folded corner and "PDF" on it.
 	"file-pdf": [

@@ -135,8 +135,10 @@
 }
 
 @layer base {
+	/* The clouds behind every page; ghostwhite shows until the picture has loaded. */
 	html {
 		color: var(--color-ink);
+		background: ghostwhite url("./bg.webp") center / cover no-repeat fixed;
 	}
 
 	/*
@@ -183,8 +185,8 @@
 	}
 
 	/*
-	 * In dark mode, dim whatever background is showing (the picture or a
-	 * board's pattern) with a dark layer between it and the page.
+	 * In dark mode, dim the background picture with a dark layer between it
+	 * and the page.
 	 */
 	@variant dark {
 		body::before {
