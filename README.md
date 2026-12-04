@@ -128,3 +128,8 @@ node scripts/make-site-admin.mjs namn@example.se [--remove]
 BUNNY_DATABASE_URL=… BUNNY_DATABASE_AUTH_TOKEN=… \
   node scripts/make-site-admin.mjs namn@example.se
 ```
+
+## Credits
+
+The favicon is the [balloon from Ionicons](https://github.com/ionic-team/ionicons)
+(via [SVG Repo](https://www.svgrepo.com/svg/327631/balloon/)), MIT licence.

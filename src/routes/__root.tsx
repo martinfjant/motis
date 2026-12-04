@@ -30,7 +30,16 @@ export const Route = createRootRoute({
 			{ name: "viewport", content: "width=device-width, initial-scale=1" },
 			{ title: "Mötis" },
 		],
-		links: [{ rel: "stylesheet", href: tailwindCss }],
+		links: [
+			{ rel: "stylesheet", href: tailwindCss },
+			// The balloon (Ionicons, MIT; see README): the .ico for browsers
+			// without SVG favicons, a PNG for iOS home screens, and the manifest
+			// with the larger sizes for Android.
+			{ rel: "icon", href: "/favicon.ico", sizes: "16x16 32x32 48x48" },
+			{ rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+			{ rel: "apple-touch-icon", href: "/icon-180.png" },
+			{ rel: "manifest", href: "/site.webmanifest" },
+		],
 	}),
 	shellComponent: RootDocument,
 	component: () => <Outlet />,
@@ -72,7 +81,8 @@ function SiteHeader() {
 	// their edges, and the search field in between.
 	return (
 		<header className="mx-auto flex w-full max-w-4xl flex-row items-center justify-between gap-3 px-2 py-3 sm:w-9/10 sm:gap-5 sm:px-4 sm:py-5">
-			<div>
+			{/* Never squeezed onto two lines: the search field gives way instead. */}
+			<div className="shrink-0 whitespace-nowrap">
 				{/*
 				 * The name, not a link like the others: the button yellow, with a
 				 * soft shadow so it can be read on light parts of the background too.
