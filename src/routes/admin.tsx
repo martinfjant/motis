@@ -296,14 +296,23 @@ function StatsSection({ stats }: { stats: SiteStats }) {
 	];
 	return (
 		<Section id="statistik" title="Statistik">
-			<dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 sm:max-w-md">
-				{rows.map(([label, value]) => (
-					<div key={label} className="contents">
-						<dt>{label}</dt>
-						<dd className="text-right tabular-nums">{value}</dd>
-					</div>
+			{/* Side by side where there is room: accounts and how much there
+			    is, then how far the meetings got and the emails. */}
+			<div className="grid gap-x-12 gap-y-1 md:grid-cols-2">
+				{[rows.slice(0, 7), rows.slice(7)].map((half) => (
+					<dl
+						key={half[0][0]}
+						className="grid grid-cols-[1fr_auto] content-start gap-x-4 gap-y-1"
+					>
+						{half.map(([label, value]) => (
+							<div key={label} className="contents">
+								<dt>{label}</dt>
+								<dd className="text-right tabular-nums">{value}</dd>
+							</div>
+						))}
+					</dl>
 				))}
-			</dl>
+			</div>
 			<p className="text-sm text-muted">
 				Inloggningar och mejl räknas från och med att den här sidan lades till.
 			</p>
