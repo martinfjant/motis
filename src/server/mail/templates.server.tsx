@@ -1,4 +1,5 @@
 import { formatMeetingAt } from "../../meeting-time";
+import { REVIEW_PURPOSE, type ReviewRole } from "../items";
 import { EmailButton, renderEmail } from "./layout.server";
 import { appUrl, type Mail } from "./send.server";
 
@@ -51,11 +52,21 @@ const detailHead = {
 
 const heading = { fontSize: "22px", margin: "0 0 12px" };
 
-/** To a justerare: read the protocol and approve or decline it. */
+/** "Anna", "Anna och Bo", "Anna, Bo och Cia". */
+const listNames = (names: string[]) =>
+	names.length < 3
+		? names.join(" och ")
+		: `${names.slice(0, -1).join(", ")} och ${names.at(-1)}`;
+
+/**
+ * To a justerare, or the meeting's chair: read the protocol and approve
+ * (sign) or decline it.
+ */
 export function reviewRequestMail(input: {
 	to: string;
 	replyTo?: string;
 	name: string;
+	role: ReviewRole;
 	senderName: string;
 	boardName: string;
 	protocol: ProtocolInfo;
@@ -63,21 +74,27 @@ export function reviewRequestMail(input: {
 	days: number;
 }): Mail {
 	const meeting = meetingName(input.protocol);
-	const intro = `${input.senderName} har skickat protokollet från ${genitive(input.boardName)} möte ${meeting} till dig för justering.`;
+	const chair = input.role === "chair";
+	const intro = `${input.senderName} har skickat protokollet från ${genitive(input.boardName)} möte ${meeting} till dig ${REVIEW_PURPOSE[input.role]}.`;
 	const ask =
 		"Läs igenom protokollet och godkänn det, eller avvisa det och skriv vad som behöver ändras.";
+	const button = chair
+		? "Läs och skriv under protokollet"
+		: "Läs och justera protokollet";
 	const personal = `Länken är personlig och fungerar i ${input.days} dagar. Skicka inte vidare mejlet.`;
 	return {
 		to: input.to,
 		replyTo: input.replyTo,
-		subject: `Justera protokollet: ${meeting} – ${input.boardName}`,
+		subject: `${chair ? "Skriv under" : "Justera"} protokollet: ${meeting} – ${input.boardName}`,
 		html: renderEmail(
 			<>
-				<h1 style={heading}>Protokoll att justera</h1>
+				<h1 style={heading}>
+					{chair ? "Protokoll att skriva under" : "Protokoll att justera"}
+				</h1>
 				<p>Hej {input.name}!</p>
 				<p>{intro}</p>
 				<p>{ask}</p>
-				<EmailButton href={input.url}>Läs och justera protokollet</EmailButton>
+				<EmailButton href={input.url}>{button}</EmailButton>
 				<p style={muted}>{personal}</p>
 				<p style={muted}>
 					Fungerar inte knappen? Kopiera adressen: {input.url}
@@ -90,7 +107,7 @@ export function reviewRequestMail(input: {
 			intro,
 			ask,
 			"",
-			`Läs och justera protokollet: ${input.url}`,
+			`${button}: ${input.url}`,
 			"",
 			personal,
 		].join("\n"),
@@ -143,7 +160,10 @@ export function reviewDecidedMail(input: {
 	};
 }
 
-/** To whoever sent the protocol: every justerare has approved it. */
+/**
+ * To whoever sent the protocol: every justerare (and the chair) has
+ * approved it.
+ */
 export function reviewDoneMail(input: {
 	to: string;
 	boardName: string;
@@ -152,7 +172,7 @@ export function reviewDoneMail(input: {
 	reviewers: string[];
 }): Mail {
 	const meeting = meetingName(input.protocol);
-	const done = `Protokollet från ${genitive(input.boardName)} möte ${meeting} är justerat av ${input.reviewers.join(" och ")}.`;
+	const done = `Protokollet från ${genitive(input.boardName)} möte ${meeting} är justerat av ${listNames(input.reviewers)}.`;
 	return {
 		to: input.to,
 		subject: `Protokollet är justerat: ${meeting} – ${input.boardName}`,

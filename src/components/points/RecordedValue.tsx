@@ -2,7 +2,7 @@ import type { ComponentType } from "react";
 import { MultilineText } from "#/components/MultilineText";
 import type { ItemType } from "#/server/items";
 import { AttendanceDisplay } from "./attendance/AttendanceDisplay";
-import { FOLLOW_UP_TEXT } from "./blocks";
+import { followUpText } from "./blocks";
 import { DecisionDisplay } from "./decision/DecisionDisplay";
 import { MomentDisplay } from "./moment/MomentDisplay";
 import { NextMeetingDisplay } from "./next-meeting/NextMeetingDisplay";
@@ -41,7 +41,7 @@ export function RecordedValue({ item }: { item: RecordedItem }) {
 			)}
 			<Display item={item} />
 			{v.notes && <MultilineText text={v.notes} />}
-			{v.followUp && <p>{FOLLOW_UP_TEXT}</p>}
+			{v.followUp && <p>{followUpText(item)}</p>}
 		</>
 	);
 }

@@ -52,7 +52,13 @@ export type PointProps = {
 
 /** Whether anything has been recorded for the point (flags aside). */
 export function hasValue(v: ProtocolValue) {
-	const { done: _d, tabled: _t, followUp: _f, ...recorded } = v;
+	const {
+		done: _d,
+		tabled: _t,
+		followUp: _f,
+		followUpTitle: _ft,
+		...recorded
+	} = v;
 	return Object.keys(recorded).length > 0;
 }
 

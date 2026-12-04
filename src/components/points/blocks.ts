@@ -39,6 +39,14 @@ export type TypeBlocks = (
 
 export const FOLLOW_UP_TEXT = "Kommer följas upp på nästa möte.";
 
+/** The follow-up note, naming the point it becomes when that has its own title. */
+export function followUpText(item: { title?: string; value: ProtocolValue }) {
+	const title = item.value.followUpTitle?.trim();
+	return title && title !== item.title
+		? `Kommer följas upp på nästa möte under rubriken ”${title}”.`
+		: FOLLOW_UP_TEXT;
+}
+
 const BLOCKS: Record<ItemType, TypeBlocks> = {
 	open: momentBlocks,
 	close: momentBlocks,
@@ -59,6 +67,8 @@ export function recordedBlocks(item: BlockItem): Block[] {
 			: []),
 		...BLOCKS[type](v, type, item),
 		...(v.notes ? [{ kind: "text", text: v.notes } as const] : []),
-		...(v.followUp ? [{ kind: "text", text: FOLLOW_UP_TEXT } as const] : []),
+		...(v.followUp
+			? [{ kind: "text", text: followUpText(item) } as const]
+			: []),
 	];
 }

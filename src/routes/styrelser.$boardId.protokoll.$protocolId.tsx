@@ -4,7 +4,7 @@ import {
 	notFound,
 	useRouter,
 } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AttachmentsProvider } from "#/components/Attachments";
 import { Breadcrumbs } from "#/components/Breadcrumbs";
 import { Button } from "#/components/Button";
@@ -149,12 +149,28 @@ function ProtocolPage() {
 		}
 	}
 
+	// Saves of points go to the server one at a time, in the order made:
+	// leaving the follow-up title by pressing "Klar" saves the title first,
+	// so the point's save doesn't overwrite it.
+	const queue = useRef<Promise<unknown>>(Promise.resolve());
+	function inOrder<T>(call: () => Promise<T>): Promise<T> {
+		const next = queue.current.then(call, call);
+		queue.current = next.catch(() => {});
+		return next;
+	}
+
 	const saveValue = (itemId: string) => (value: ProtocolValue) =>
-		run(() => saveItemValue({ data: { itemId, value, editSession: session } }));
+		run(() =>
+			inOrder(() =>
+				saveItemValue({ data: { itemId, value, editSession: session } }),
+			),
+		);
 
 	const saveCarryOver = (itemId: string) => (flags: CarryOverFlags) =>
 		run(() =>
-			setCarryOver({ data: { itemId, ...flags, editSession: session } }),
+			inOrder(() =>
+				setCarryOver({ data: { itemId, ...flags, editSession: session } }),
+			),
 		);
 
 	async function onAdd(e: React.FormEvent<HTMLFormElement>) {

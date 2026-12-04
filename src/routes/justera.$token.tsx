@@ -13,7 +13,7 @@ import { ProtocolDisplay } from "#/components/ProtocolDisplay";
 import { Section } from "#/components/Section";
 import { SignatureField } from "#/components/SignatureField";
 import { useFocusMessage } from "#/components/useFocusMessage";
-import type { ReviewStatus } from "#/server/items";
+import { REVIEW_PURPOSE, type ReviewStatus, ROLE_LABEL } from "#/server/items";
 import { decideReview, getReviewPage } from "#/server/reviews.functions";
 
 // A justerare's personal page, reached from the email: the protocol
@@ -80,12 +80,12 @@ function ReviewPage() {
 				{/* Same spacing as Main, which this article sits in. */}
 				<article className="space-y-2.5">
 					<PageHeader
-						title={`Justera protokollet: ${data.protocol.title}`}
+						title={`${review.role === "chair" ? "Skriv under" : "Justera"} protokollet: ${data.protocol.title}`}
 						context={data.board.name}
 					>
 						<p>
-							{data.sentByName} har skickat protokollet till dig, {review.name},
-							för justering.
+							{data.sentByName} har skickat protokollet till dig, {review.name},{" "}
+							{REVIEW_PURPOSE[review.role]}.
 						</p>
 					</PageHeader>
 					<ProtocolDisplay
@@ -110,13 +110,13 @@ function ReviewPage() {
 						<>
 							<h3>
 								{data.others.length === 1
-									? "Den andra justeraren"
-									: "De andra justerarna"}
+									? "Den andra som justerar"
+									: "De andra som justerar"}
 							</h3>
 							<ul className="list-disc pl-6">
 								{data.others.map((o) => (
 									<li key={o.name}>
-										{o.name}: {OTHER_STATUS[o.status]}
+										{o.name}, {ROLE_LABEL[o.role]}: {OTHER_STATUS[o.status]}
 									</li>
 								))}
 							</ul>

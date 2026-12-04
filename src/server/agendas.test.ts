@@ -90,9 +90,24 @@ test("members can edit templates", async () => {
 	await addMemberByEmail(db, anna, boardId, "bo@example.se");
 	await addItem(db, bo, "template", templateId, item("Fastighetsskötsel"));
 	const { items } = await getTemplate(db, bo, templateId);
-	// Added last among the points, before the closing.
-	expect(items.at(-2)?.title).toBe("Fastighetsskötsel");
-	expect(items.at(-1)?.type).toBe("close");
+	// Added last among the matters: Övriga frågor, the next meeting and the
+	// closing always come last.
+	expect(items.slice(-4).map((i) => i.title)).toEqual([
+		"Fastighetsskötsel",
+		"Övriga frågor",
+		"Nästa möte",
+		"Mötets avslutande",
+	]);
+	const last = (title: string) =>
+		items.find((i) => i.title === title)?.id ?? "";
+	for (const [title, direction] of [
+		["Fastighetsskötsel", 1],
+		["Övriga frågor", -1],
+		["Nästa möte", -1],
+	] as const)
+		await expect(
+			moveItem(db, bo, "template", last(title), direction),
+		).rejects.toThrow(/Övriga frågor, Nästa möte och mötets avslutande/);
 });
 
 test("agenda copies template items, later template edits do not leak", async () => {

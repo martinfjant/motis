@@ -124,6 +124,7 @@ test("approving needs a signature, which is kept with the approval", async () =>
 		reviewers: [
 			{
 				name: "bo",
+				role: "reviewer",
 				approvedAt: "2026-11-20T17:00:00.000Z",
 				signature: cleanSignature(DRAWN_SIGNATURE),
 			},
@@ -180,7 +181,7 @@ test("the Markdown has the points in order, as written, and the justering", asyn
 		"## Historik\n\n- Protokollet stängdes 20-11-2026 18:00.",
 	);
 	expect(md).toContain(
-		"## Justering\n\nProtokollet är justerat av:\n\n- bo, signerat digitalt 20-11-2026 18:00",
+		"## Justering\n\nProtokollet är justerat av:\n\n- bo, justerare, signerat digitalt 20-11-2026 18:00",
 	);
 	expect(fileName(doc, "md")).toBe("Protokoll Höstmöte 2026-11-20.md");
 });

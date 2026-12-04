@@ -1,4 +1,5 @@
 import { formatInstant } from "../../meeting-time";
+import { ROLE_LABEL } from "../items";
 import {
 	attachmentLabel,
 	type Block,
@@ -127,7 +128,7 @@ export function protocolMarkdown(
 			doc.justering.reviewers
 				.map(
 					(r) =>
-						`- ${escapeMarkdown(r.name)}, ${r.signature ? "signerat digitalt" : "godkänt"} ${formatInstant(r.approvedAt)}`,
+						`- ${escapeMarkdown(r.name)}, ${ROLE_LABEL[r.role]}, ${r.signature ? "signerat digitalt" : "godkänt"} ${formatInstant(r.approvedAt)}`,
 				)
 				.join("\n"),
 		);

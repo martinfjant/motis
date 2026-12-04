@@ -2,7 +2,7 @@ import { MeetingDetails } from "#/components/MeetingDetails";
 import { ProtocolPointList } from "#/components/points/lists/ProtocolPointList";
 import type { RecordedItem } from "#/components/points/shared/point";
 import { Section } from "#/components/Section";
-import type { Justering, ProtocolEdit } from "#/server/items";
+import { type Justering, type ProtocolEdit, ROLE_LABEL } from "#/server/items";
 import { Instant } from "./DateTime";
 import { Signature } from "./Signature";
 
@@ -79,7 +79,8 @@ export function JusteringSignatures({
 						<figure>
 							{r.signature && <Signature stored={r.signature} name={r.name} />}
 							<figcaption>
-								{r.name}, {r.signature ? "signerat" : "godkänt"}{" "}
+								{r.name}, {ROLE_LABEL[r.role]},{" "}
+								{r.signature ? "signerat" : "godkänt"}{" "}
 								<Instant at={r.approvedAt} />
 							</figcaption>
 						</figure>

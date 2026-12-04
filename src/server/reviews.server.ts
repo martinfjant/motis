@@ -3,13 +3,14 @@ import type { Client, Row } from "@libsql/client";
 import { requireParent } from "./agendas.server";
 import { BoardError, boardLook } from "./boards.server";
 import { listAttachments } from "./files/attachments.server";
-import type {
-	Justering,
-	MemberRef,
-	ProtocolItem,
-	Review,
-	ReviewRound,
-	ReviewStatus,
+import {
+	type Justering,
+	type MemberRef,
+	protocolSigners,
+	type Review,
+	type ReviewRole,
+	type ReviewRound,
+	type ReviewStatus,
 } from "./items";
 import { appUrl, MailError, sendMail } from "./mail/send.server";
 import {
@@ -18,6 +19,7 @@ import {
 	reviewRequestMail,
 } from "./mail/templates.server";
 import {
+	listBoardCandidates,
 	listEdits,
 	listProtocolItems,
 	publicValue,
@@ -26,8 +28,8 @@ import {
 import { cleanSignature } from "./signature.server";
 import { checkToken, createToken } from "./tokens.server";
 
-// Justering: a closed protocol is sent to the justerare chosen in it. Each
-// gets a personal link where they read the protocol and approve or decline
+// Justering: a closed protocol is sent to the justerare chosen in it and to
+// the meeting's chair, who signs it too. Each gets a personal link where they read the protocol and approve or decline
 // it. Sending again starts a new round, and only the latest round counts.
 
 /** How long a justering link works. */
@@ -37,6 +39,7 @@ const toReview = (r: Row): Review => ({
 	id: String(r.id),
 	name: String(r.name),
 	email: String(r.email),
+	role: (r.role ?? "reviewer") as ReviewRole,
 	status: r.status as ReviewStatus,
 	comment: String(r.comment),
 	decidedAt: r.decided_at == null ? null : String(r.decided_at),
@@ -162,21 +165,11 @@ export async function getJustering(
 	return {
 		reviewers: rows.map((r) => ({
 			name: String(r.name),
+			role: (r.role ?? "reviewer") as ReviewRole,
 			approvedAt: String(r.decided_at),
 			signature: r.signature == null ? null : String(r.signature),
 		})),
 	};
-}
-
-/** The chosen justerare in the protocol, each once. */
-function chosenReviewers(items: ProtocolItem[]) {
-	const byMember = new Map<MemberRef, string>();
-	for (const item of items) {
-		if (item.type !== "reviewers" || item.value.tabled) continue;
-		for (const r of item.value.reviewers ?? [])
-			if (r.member && !byMember.has(r.member)) byMember.set(r.member, r.name);
-	}
-	return [...byMember].map(([member, name]) => ({ member, name }));
 }
 
 /**
@@ -208,8 +201,9 @@ async function memberContact(
 }
 
 /**
- * "Skicka för justering": emails each justerare a personal link to the
- * closed protocol. Sending again starts a new round, which replaces the
+ * "Skicka för justering": emails each justerare, and the meeting's chair, a
+ * personal link to the closed protocol (a chair from outside the board
+ * can't be sent it). Sending again starts a new round, which replaces the
  * earlier links and answers; that is refused when it would change nothing
  * (already approved, or declined and not edited since).
  */
@@ -229,8 +223,11 @@ export async function sendForReview(
 	if (!protocol.closedAt)
 		throw new BoardError("Stäng protokollet innan det skickas för justering.");
 
-	const reviewers = chosenReviewers(await listProtocolItems(db, protocolId));
-	if (reviewers.length === 0)
+	const { signers: reviewers } = protocolSigners(
+		await listProtocolItems(db, protocolId),
+		await listBoardCandidates(db, userId, board.id),
+	);
+	if (!reviewers.some((r) => r.role !== "chair"))
 		throw new BoardError(
 			"Välj justerare under punkten Val av justerare först.",
 		);
@@ -240,10 +237,10 @@ export async function sendForReview(
 			contact: await memberContact(db, board.id, r.member),
 		})),
 	);
-	const missing = withEmail.filter((r) => !r.contact).map((r) => r.name);
+	const missing = withEmail.filter((r) => !r.contact);
 	if (missing.length > 0)
 		throw new BoardError(
-			`${missing.join(" och ")} saknar e-postadress. Lägg till den under Inställningar, eller välj en annan justerare.`,
+			`${missing.map((r) => r.name).join(" och ")} saknar e-postadress. Lägg till den under Inställningar${missing.every((r) => r.role === "reviewer") ? ", eller välj en annan justerare" : ""}.`,
 		);
 
 	const current = await getReviewRound(db, protocolId);
@@ -277,8 +274,8 @@ export async function sendForReview(
 	await db.batch(
 		sends.map((r) => ({
 			sql: `INSERT INTO protocol_reviews
-              (id, protocol_id, round, member, name, email, content_hash, sent_at, sent_by, sent_by_name)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              (id, protocol_id, round, member, name, email, role, content_hash, sent_at, sent_by, sent_by_name)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			args: [
 				r.id,
 				protocolId,
@@ -286,6 +283,7 @@ export async function sendForReview(
 				r.member,
 				r.name,
 				r.email,
+				r.role,
 				contentHash,
 				now.toISOString(),
 				userId,
@@ -315,6 +313,7 @@ export async function sendForReview(
 					// Questions about the minutes go to whoever sent them.
 					replyTo: senderEmail || undefined,
 					name: r.plainName,
+					role: r.role,
 					senderName,
 					boardName: board.name,
 					protocol,
@@ -420,6 +419,7 @@ export async function getReviewPage(
 		edits,
 		review: {
 			name: review.name,
+			role: review.role,
 			status: review.status,
 			comment: review.comment,
 			decidedAt: review.decidedAt,
@@ -436,7 +436,7 @@ export async function getReviewPage(
 			? []
 			: (round?.reviews ?? [])
 					.filter((r) => r.id !== review.id)
-					.map((r) => ({ name: r.name, status: r.status })),
+					.map((r) => ({ name: r.name, role: r.role, status: r.status })),
 	};
 }
 
