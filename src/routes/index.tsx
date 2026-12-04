@@ -23,6 +23,8 @@ import {
 } from "#/server/boards.functions";
 import type { BoardType } from "#/server/boards.server";
 import type { UpcomingMeeting } from "#/server/meetings.server";
+import welcome from "#/welcome.webp";
+import welcomeSmall from "#/welcome-900.webp";
 
 // The start page: "Mina föreningar" when logged in, otherwise a welcome.
 export const Route = createFileRoute("/")({
@@ -42,8 +44,19 @@ function Home() {
 	const mine = Route.useLoaderData();
 	if (mine) return <MyAssociations {...mine} />;
 	return (
-		<Main>
-			<Section id="enklare-motesprotokoll" title="Enklare mötesprotokoll">
+		<Main centerOnMobile>
+			<Section
+				id="enklare-motesprotokoll"
+				title="Enklare mötesprotokoll"
+				image={{
+					src: welcome,
+					srcSet: `${welcomeSmall} 900w, ${welcome} 1800w`,
+					sizes: "(min-width: 56rem) 56rem, 100vw",
+					width: 1800,
+					height: 1011,
+					alt: "En grupp människor i soffor och fåtöljer runt ett soffbord, i samtal med bärbara datorer i knät.",
+				}}
+			>
 				<p>Skapa dagordningar och protokoll för styrelsemöten.</p>
 
 				<LinkButton icon="user-plus" to="/registrera">
