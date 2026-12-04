@@ -82,14 +82,11 @@ function SiteHeader() {
 					className="text-3xl font-bold text-button sm:text-4xl no-underline [text-shadow:0_1px_3px_rgb(0_0_0/0.55)] hover:bg-transparent hover:text-button hover:underline hover:shadow-none active:bg-transparent active:shadow-none"
 				>
 					Mötis
-					{/* Still in beta: a β in the buttons' hover colour. */}
-					<sup
-						title="Beta"
-						className="ml-0.5 inline-block text-xl text-accent sm:text-2xl"
-					>
+					{/* Still in beta: a β in the colour of a pressed button. */}
+					<span title="Beta" className="ml-1 inline-block text-accent-pressed">
 						<span aria-hidden="true">β</span>
 						<span className="sr-only"> (beta)</span>
-					</sup>
+					</span>
 				</Link>
 			</div>
 			{/* Between the name and the menu on wider screens; on phones it's under "Sök" in the menu. */}
