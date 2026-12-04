@@ -44,7 +44,9 @@ När mötet är slut väljer du **Avsluta mötet**. Protokollet stängs, och
 Välj en eller två **justerare** bland de närvarande och **Skicka för
 justering**. Justerarna får ett mejl med en länk där de läser protokollet
 och godkänner det, eller avböjer med en kommentar. De behöver inget konto.
-Den som godkänner kan också rita sin namnteckning.
+Den som godkänner signerar: ritar sin namnteckning med mus, finger eller
+penna, eller skriver sitt namn med tangentbordet, som då visas i en
+handstil.
 
 Avböjer en justerare öppnar ni protokollet med **Redigera protokollet**,
 rättar det och skickar det för justering igen. När alla har godkänt är

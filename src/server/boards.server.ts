@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import type { Client, Row } from "@libsql/client";
-import { DEFAULT_PATTERN, isPattern } from "../patterns";
 import { defaultTemplateStatements } from "./default-template";
 
 export type Role = "admin" | "member";
@@ -8,8 +7,6 @@ export type Board = {
 	id: string;
 	name: string;
 	role: Role;
-	/** Background pattern id, see src/patterns.ts. */
-	background: string;
 	/** The board's own logo and banner picture, as addresses, if chosen. */
 	logo: string | null;
 	banner: string | null;
@@ -62,7 +59,6 @@ export async function createBoard(
 		id,
 		name,
 		role: "admin",
-		background: DEFAULT_PATTERN,
 		logo: null,
 		banner: null,
 		title: "",
@@ -70,13 +66,12 @@ export async function createBoard(
 }
 
 /**
- * How a board looks: its pattern, logo and banner, from a row with
- * background, logo_key and banner_key (or board_-prefixed ones).
+ * How a board looks: its logo and banner, from a row with logo_key and
+ * banner_key (or board_-prefixed ones).
  */
 export function boardLook(r: Row, prefix = "") {
 	const key = (name: string) => r[`${prefix}${name}`];
 	return {
-		background: String(key("background")),
 		logo: imageUrl(key("logo_key")),
 		banner: imageUrl(key("banner_key")),
 	};
@@ -94,7 +89,7 @@ export function imageUrl(key: unknown): string | null {
 
 export async function listBoards(db: Client, userId: string): Promise<Board[]> {
 	const res = await db.execute({
-		sql: `SELECT b.id, b.name, b.background, b.logo_key, b.banner_key, m.role, m.title FROM boards b
+		sql: `SELECT b.id, b.name, b.logo_key, b.banner_key, m.role, m.title FROM boards b
           JOIN board_memberships m ON m.board_id = b.id
           WHERE m.user_id = ? ORDER BY b.name`,
 		args: [userId],
@@ -115,7 +110,7 @@ export async function getBoard(
 	boardId: string,
 ): Promise<Board | null> {
 	const res = await db.execute({
-		sql: `SELECT b.id, b.name, b.background, b.logo_key, b.banner_key, m.role, m.title FROM boards b
+		sql: `SELECT b.id, b.name, b.logo_key, b.banner_key, m.role, m.title FROM boards b
           JOIN board_memberships m ON m.board_id = b.id
           WHERE b.id = ? AND m.user_id = ?`,
 		args: [boardId, userId],
@@ -420,21 +415,6 @@ export async function removeMember(
 	await db.execute({
 		sql: "DELETE FROM board_memberships WHERE board_id = ? AND user_id = ?",
 		args: [boardId, userId],
-	});
-}
-
-/** Admins choose the board's background pattern. */
-export async function setBackground(
-	db: Client,
-	actorId: string,
-	boardId: string,
-	pattern: string,
-) {
-	await requireAdmin(db, actorId, boardId);
-	if (!isPattern(pattern)) throw new BoardError("Okänt bakgrundsmönster.");
-	await db.execute({
-		sql: "UPDATE boards SET background = ? WHERE id = ?",
-		args: [pattern, boardId],
 	});
 }
 

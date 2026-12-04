@@ -772,7 +772,7 @@ export async function leaveProtocol(
 export async function getPublicProtocol(db: Client, shareId: string) {
 	if (!shareId) return null;
 	const res = await db.execute({
-		sql: `SELECT p.*, b.name AS board_name, b.background AS board_background, b.logo_key AS board_logo_key, b.banner_key AS board_banner_key
+		sql: `SELECT p.*, b.name AS board_name, b.logo_key AS board_logo_key, b.banner_key AS board_banner_key
           FROM protocols p JOIN boards b ON b.id = p.board_id
           WHERE p.share_id = ?`,
 		args: [shareId],

@@ -314,12 +314,12 @@ test("holding the meeting, point by point", async () => {
 	await expect(
 		page.getByRole("button", { name: "Redigera protokollet" }),
 	).toBeVisible();
-	const agenda = page.getByRole("region", { name: "Dagordning" });
+	const agenda = page.getByRole("region", { name: "Protokoll" });
 	await expect(agenda).toContainText("Avgifterna ger 18000 kr per år.");
 	await expect(agenda).toContainText("Mötet avslutades");
 });
 
-test("justering by email, with drawn signatures", async () => {
+test("justering by email, with drawn and typed signatures", async () => {
 	await page.getByRole("button", { name: "Skicka för justering" }).click();
 	await expect(page.getByRole("region", { name: "Justering" })).toContainText(
 		"Väntar på justering.",
@@ -343,15 +343,23 @@ test("justering by email, with drawn signatures", async () => {
 		await linkFor("test@example.se", /^Skriv under protokollet/),
 	];
 
-	for (const link of links) {
+	for (const [i, link] of links.entries()) {
 		await open(link);
-		await expect(page.getByRole("region", { name: "Dagordning" })).toContainText(
+		await expect(page.getByRole("region", { name: "Protokoll" })).toContainText(
 			"Hissen ska besiktigas i mars.",
 		);
-		await page.getByRole("button", { name: "Godkänn och signera…" }).click();
-		await sign();
+		await page.getByRole("button", { name: "Godkänn och justera…" }).click();
+		if (i < 2) await sign();
+		else {
+			// The chair types the signature instead, in the handwriting font.
+			await page.getByText("Skriv", { exact: true }).click();
+			await page.getByLabel("Skriv ditt namn").fill("Test Testsson");
+			await expect(
+				page.getByRole("img", { name: "Signatur: förhandsvisning" }),
+			).toBeVisible();
+		}
 		await page
-			.getByRole("button", { name: "Godkänn och signera", exact: true })
+			.getByRole("button", { name: "Godkänn och justera", exact: true })
 			.click();
 		await expect(
 			page.getByText(/^Du godkände protokollet .* Tack!$/),
@@ -368,6 +376,9 @@ test("justering by email, with drawn signatures", async () => {
 		justering.getByRole("img", { name: "Signatur: Bo Berg" }),
 	).toBeVisible();
 	await expect(justering).toContainText("Test Testsson, mötesordförande");
+	await expect(
+		justering.getByRole("img", { name: "Signatur: Test Testsson" }),
+	).toBeVisible();
 	shareUrl =
 		(await page
 			.getByRole("link", { name: "Visa det delade protokollet" })

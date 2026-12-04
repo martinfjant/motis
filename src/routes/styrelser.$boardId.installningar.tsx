@@ -4,13 +4,13 @@ import {
 	notFound,
 	useRouter,
 } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { BoardImagesSection } from "#/components/BoardImagesSection";
 import { Breadcrumbs } from "#/components/Breadcrumbs";
 import { Button } from "#/components/Button";
 import { useConfirm } from "#/components/ConfirmDialog";
 import { ErrorMessage } from "#/components/ErrorMessage";
-import { Field, Input, Select } from "#/components/Field";
+import { Field, Input } from "#/components/Field";
 import { Form } from "#/components/Form";
 import { IconButton } from "#/components/IconButton";
 import { Main } from "#/components/Main";
@@ -19,8 +19,6 @@ import { PageHeader } from "#/components/PageHeader";
 import { Section } from "#/components/Section";
 import { Cell, RowHeader, Table } from "#/components/Table";
 import { TITLE_LIST_ID, TitleSuggestions } from "#/components/TitleForm";
-import { useFocusMessage } from "#/components/useFocusMessage";
-import { DEFAULT_PATTERN, PATTERNS } from "#/patterns";
 import { createTemplate, getBoardOverview } from "#/server/agendas.functions";
 import {
 	addMember,
@@ -29,13 +27,12 @@ import {
 	linkUnregistered,
 	removeBoardMember,
 	removeUnregistered,
-	setBoardBackground,
 	setMemberTitle,
 	updateUnregistered,
 } from "#/server/boards.functions";
 import type { UnregisteredMember } from "#/server/boards.server";
 
-// Board settings: background, templates and members, kept off the overview so that
+// Board settings: logo and banner, templates and members, kept off the overview so that
 // page can focus on agendas and protocols.
 export const Route = createFileRoute("/styrelser/$boardId/installningar")({
 	loader: async ({ params }) => {
@@ -117,7 +114,7 @@ function Settings() {
 
 	return (
 		<Main>
-			<Breadcrumbs>
+			<Breadcrumbs current="Inställningar">
 				<Link to="/">Mina föreningar</Link>
 				<Link to="/styrelser/$boardId" params={{ boardId: board.id }}>
 					{board.name}
@@ -126,11 +123,6 @@ function Settings() {
 			<PageHeader title="Inställningar" />
 			<ErrorMessage error={error} />
 
-			<BackgroundSection
-				boardId={board.id}
-				current={board.background}
-				canEdit={isAdmin}
-			/>
 			<BoardImagesSection
 				boardId={board.id}
 				logo={board.logo}
@@ -247,125 +239,6 @@ function Settings() {
 				</Section>
 			)}
 		</Main>
-	);
-}
-
-/** Shows a pattern on the page without saving it. */
-function setPreview(pattern: string) {
-	const html = document.documentElement;
-	if (pattern === DEFAULT_PATTERN) delete html.dataset.pattern;
-	else html.dataset.pattern = pattern;
-}
-
-/** Choosing the board's background, previewed on the page before saving. */
-function BackgroundSection({
-	boardId,
-	current,
-	canEdit,
-}: {
-	boardId: string;
-	current: string;
-	canEdit: boolean;
-}) {
-	const router = useRouter();
-	const [choice, setChoice] = useState(current);
-	const [status, setStatus] = useState<string | null>(null);
-	// Pressing Spara or Ångra with nothing changed says so (instead of
-	// disabled buttons).
-	const nothing = useFocusMessage();
-	const [nothingText, setNothingText] = useState("");
-	const nothingToDo = (text: string) => {
-		setNothingText(text);
-		nothing.show();
-	};
-	const name = (id: string) =>
-		id === DEFAULT_PATTERN
-			? "Standard"
-			: (PATTERNS.find((p) => p.id === id)?.name ?? id);
-
-	// Leaving the page without saving puts the saved background back. Only on
-	// leaving: when a save changes `current`, the root already shows it.
-	const saved = useRef(current);
-	saved.current = current;
-	useEffect(() => () => setPreview(saved.current), []);
-
-	async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
-		e.preventDefault();
-		if (choice === current) {
-			nothingToDo("Inget att spara. Välj ett annat mönster först.");
-			return;
-		}
-		setStatus(null);
-		try {
-			await setBoardBackground({ data: { boardId, pattern: choice } });
-			await router.invalidate();
-			setStatus("Bakgrunden är sparad.");
-		} catch (err) {
-			setStatus(err instanceof Error ? err.message : "Något gick fel.");
-		}
-	}
-
-	return (
-		<Section id="background" title="Bakgrund">
-			{!canEdit ? (
-				<p>
-					Styrelsens bakgrund: {name(current)}. Administratörer kan ändra den.
-				</p>
-			) : (
-				<Form onSubmit={onSubmit}>
-					<Field id="pattern" label="Mönster">
-						<Select
-							name="pattern"
-							value={choice}
-							onChange={(e) => {
-								setChoice(e.currentTarget.value);
-								setPreview(e.currentTarget.value);
-								setStatus(null);
-								nothing.hide();
-							}}
-						>
-							<option value={DEFAULT_PATTERN}>Standard</option>
-							{PATTERNS.map((p) => (
-								<option key={p.id} value={p.id}>
-									{p.name}
-								</option>
-							))}
-						</Select>
-					</Field>
-					<p>
-						Bakgrunden visas direkt medan du väljer. Mönstren kommer från{" "}
-						<a href="https://css-pattern.com">css-pattern.com</a> av Temani
-						Afif.
-					</p>
-					<p>
-						<Button icon="save" type="submit">
-							Spara bakgrund
-						</Button>{" "}
-						<Button
-							icon="rotate-ccw"
-							type="button"
-							onClick={() => {
-								if (choice === current) return nothingToDo("Inget att ångra.");
-								setChoice(current);
-								setPreview(current);
-							}}
-						>
-							Ångra
-						</Button>
-					</p>
-					{nothing.shown && (
-						<p
-							ref={nothing.ref}
-							tabIndex={-1}
-							className="font-medium outline-none"
-						>
-							{nothingText}
-						</p>
-					)}
-					{status && <Notice>{status}</Notice>}
-				</Form>
-			)}
-		</Section>
 	);
 }
 

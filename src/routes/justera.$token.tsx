@@ -1,5 +1,5 @@
 import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AttachmentsProvider } from "#/components/Attachments";
 import { Button } from "#/components/Button";
 import { Instant } from "#/components/DateTime";
@@ -78,7 +78,7 @@ function ReviewPage() {
 		>
 			<Main>
 				{/* Same spacing as Main, which this article sits in. */}
-				<article className="space-y-2.5">
+				<article className="space-y-4">
 					<PageHeader
 						title={`${review.role === "chair" ? "Skriv under" : "Justera"} protokollet: ${data.protocol.title}`}
 						context={data.board.name}
@@ -153,11 +153,22 @@ function YourAnswer({
 	);
 }
 
+/** Added to the link in the QR code, so the phone opens at signing. */
+const SIGN_HASH = "signera";
+
 function AnswerForm() {
 	const { token } = Route.useParams();
 	const router = useRouter();
 	const [mode, setMode] = useState<"choose" | "approve" | "decline">("choose");
 	const [signature, setSignature] = useState<string | null>(null);
+	// Signing on the phone: this page has nothing to submit meanwhile.
+	const [onPhone, setOnPhone] = useState(false);
+	// Opened from the QR code ("Öppna på mobil"): straight to signing.
+	useEffect(() => {
+		if (window.location.hash !== `#${SIGN_HASH}`) return;
+		setMode("approve");
+		document.getElementById("answer")?.scrollIntoView();
+	}, []);
 	const needSignature = useFocusMessage();
 	const [pending, setPending] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -190,8 +201,8 @@ function AnswerForm() {
 						signatur, eller avvisa det och skriv vad som behöver ändras.
 					</p>
 					<p>
-						<Button icon="pen-tool" onClick={() => setMode("approve")}>
-							Godkänn och signera…
+						<Button icon="check-circle" onClick={() => setMode("approve")}>
+							Godkänn och justera…
 						</Button>
 						<Button icon="x-circle" onClick={() => setMode("decline")}>
 							Avvisa…
@@ -208,17 +219,22 @@ function AnswerForm() {
 					}}
 				>
 					<SignatureField
-						label="Rita din signatur med musen eller fingret. Genom att signera godkänner du protokollet."
+						label="Genom att signera godkänner du protokollet."
 						onChange={setSignature}
+						mobileUrl={`${window.location.origin}${window.location.pathname}#${SIGN_HASH}`}
+						onMobile={setOnPhone}
 					/>
 					<p>
-						<Button icon="pen-tool" type="submit" aria-busy={pending}>
-							Godkänn och signera
-						</Button>
+						{!onPhone && (
+							<Button icon="check-circle" type="submit" aria-busy={pending}>
+								Godkänn och justera
+							</Button>
+						)}
 						<Button
 							icon="x"
 							onClick={() => {
 								setSignature(null);
+								setOnPhone(false);
 								setMode("choose");
 							}}
 						>
@@ -231,7 +247,7 @@ function AnswerForm() {
 							tabIndex={-1}
 							className="font-medium outline-none"
 						>
-							Rita din signatur först.
+							Rita eller skriv din signatur först.
 						</p>
 					)}
 				</Form>

@@ -18,7 +18,11 @@ import { MeetingDetails } from "#/components/MeetingDetails";
 import { MeetingForm } from "#/components/MeetingForm";
 import { MentionNames } from "#/components/MentionTextarea";
 import { PageHeader } from "#/components/PageHeader";
-import { ProtocolDisplay, ProtocolHistory } from "#/components/ProtocolDisplay";
+import {
+	ProtocolDisplay,
+	ProtocolHistory,
+	pointsTitle,
+} from "#/components/ProtocolDisplay";
 import { ProtocolRefs } from "#/components/ProtocolRefs";
 import { MeetingPointList } from "#/components/points/lists/MeetingPointList";
 import { unfinishedHint } from "#/components/points/moment/MomentForm";
@@ -282,7 +286,7 @@ function ProtocolPage() {
 				{/* # in notes offers the board's other protocols; shown as links here. */}
 				<ProtocolRefs.Provider value={{ refs, links, boardId: board.id }}>
 					<Main>
-						<Breadcrumbs>
+						<Breadcrumbs current={`Protokoll: ${protocol.title}`}>
 							<Link to="/">Mina föreningar</Link>
 							<Link to="/styrelser/$boardId" params={{ boardId: board.id }}>
 								{board.name}
@@ -449,7 +453,7 @@ function ProtocolPage() {
 									</Section>
 								)}
 
-								<Section id="points" title="Dagordning">
+								<Section id="points" title={pointsTitle(protocol.closedAt)}>
 									<ErrorMessage error={error} />
 									<MeetingPointList
 										items={items}

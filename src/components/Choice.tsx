@@ -1,5 +1,5 @@
 import { type ComponentProps, type ReactNode, useId } from "react";
-import { Icon } from "./Icon";
+import { Icon, type IconName } from "./Icon";
 
 type ChoiceProps = Omit<ComponentProps<"input">, "type"> & {
 	label: ReactNode;
@@ -40,9 +40,15 @@ export function Checkbox({ label, id: givenId, ...props }: ChoiceProps) {
  * aligned (labels can be whole sentences). The real radio is only hidden
  * visually, so it can still be reached and chosen with the keyboard (Tab,
  * then the arrow keys). Chosen: filled teal, with a tick in the marker.
- * Put a group in one element.
+ * Put a group in one element. With an icon, that shows instead of the round
+ * marker (the fill still says which is chosen).
  */
-export function Radio({ label, id: givenId, ...props }: ChoiceProps) {
+export function Radio({
+	label,
+	icon,
+	id: givenId,
+	...props
+}: ChoiceProps & { icon?: IconName }) {
 	const generatedId = useId();
 	const id = givenId ?? generatedId;
 	return (
@@ -52,12 +58,16 @@ export function Radio({ label, id: givenId, ...props }: ChoiceProps) {
 				htmlFor={id}
 				className="flex w-full cursor-pointer items-center gap-3 rounded-xl border border-line-strong bg-field px-4 py-3 text-left text-lg shadow-2xs transition-colors hover:border-accent peer-checked:border-accent-strong peer-checked:bg-accent-strong peer-checked:text-on-accent peer-focus-visible:ring-3 peer-focus-visible:ring-accent/30 peer-checked:[&_svg]:opacity-100"
 			>
-				<span
-					aria-hidden="true"
-					className="flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-current"
-				>
-					<Icon name="check" className="size-3.5 opacity-0" />
-				</span>
+				{icon ? (
+					<Icon name={icon} className="size-5 shrink-0" />
+				) : (
+					<span
+						aria-hidden="true"
+						className="flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-current"
+					>
+						<Icon name="check" className="size-3.5 opacity-0" />
+					</span>
+				)}
 				{label}
 			</label>
 		</span>

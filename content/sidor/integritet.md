@@ -45,8 +45,8 @@ Uppgifterna i Mötis hör till två olika ansvariga:
 - Kallelser: när de skickades, av vem och till vilka namn och
   e-postadresser.
 - Justering: justerarnas namn och e-postadresser, deras svar och
-  eventuella kommentar, när de svarade och, om de valde att signera, deras
-  ritade namnteckning.
+  eventuella kommentar, när de svarade och deras namnteckning (ritad, eller
+  skriven med tangentbordet och sparad som en bild i handstil).
 - Bilagor, logotyper och bilder som laddas upp. Vad de innehåller bestämmer
   den som laddar upp dem.
 

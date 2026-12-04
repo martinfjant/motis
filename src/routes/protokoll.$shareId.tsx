@@ -69,7 +69,7 @@ function PublicProtocol() {
 		>
 			<Main>
 				{/* Same spacing as Main, which this article sits in. */}
-				<article className="space-y-2.5">
+				<article className="space-y-4">
 					<PageHeader
 						title={`Protokoll: ${data.protocol.title}`}
 						context={data.board.name}

@@ -1,18 +1,16 @@
 import { useMatches } from "@tanstack/react-router";
 
 type Look = {
-	background?: unknown;
 	logo?: unknown;
 	banner?: unknown;
 };
 
 /**
- * How the board being viewed looks: its pattern, logo and banner, if any.
+ * How the board being viewed looks: its logo and banner, if any.
  * Board pages (and the public agenda, protocol and justering pages) return
  * the board in their loader data; the innermost one wins.
  */
 export function useBoardLook(): {
-	pattern?: string;
 	logo?: string;
 	banner?: string;
 } {
@@ -27,7 +25,6 @@ export function useBoardLook(): {
 	const board = [...boards].reverse().find((b) => b !== undefined);
 	const text = (v: unknown) => (typeof v === "string" ? v : undefined);
 	return {
-		pattern: text(board?.background),
 		logo: text(board?.logo),
 		banner: text(board?.banner),
 	};

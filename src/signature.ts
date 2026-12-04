@@ -1,12 +1,14 @@
-// Drawn signatures as SVG: read strictly, written cleanly. Shared by the
-// server (which only stores what writeSignature produces) and the pages
-// (which draw the shapes themselves, so the ink can follow dark mode).
+// Signatures as SVG: read strictly, written cleanly. Shared by the server
+// (which only stores what writeSignature produces) and the pages (which
+// draw the shapes themselves, so the ink can follow dark mode).
 //
-// signature_pad's toSVG() gives an <svg> with three kinds of shape, all in
-// the pen colour: <path d="M x,y C …"> per curve piece (with a stroke
-// width), <circle> per dot and <line> for very short strokes. Nothing else
-// is accepted (besides the <g> writeSignature wraps them in): no scripts,
-// links, images, styles or entities, and only plain numbers.
+// A drawn signature is signature_pad's toSVG(): an <svg> with three kinds of
+// shape, all in the pen colour: <path d="M x,y C …"> per curve piece (with a
+// stroke width), <circle> per dot and <line> for very short strokes. A
+// typed one (see typed-signature.ts) is the letters' outlines in a
+// handwriting font: <path d="M… L… Q… C… Z"> without a stroke width, filled.
+// Nothing else is accepted (besides the <g> writeSignature wraps them in):
+// no scripts, links, images, styles or entities, and only plain numbers.
 
 /** The ink in stored signatures (stone-900), for PDFs and other viewers. */
 export const INK = "#1c1917";
@@ -20,6 +22,8 @@ export type SignatureShape = {
 
 export type SignaturePart =
 	| { kind: "path"; d: string; strokeWidth: number }
+	/** Filled letter outlines of a typed signature. */
+	| { kind: "outline"; d: string }
 	| { kind: "circle"; cx: number; cy: number; r: number }
 	| {
 			kind: "line";
@@ -77,7 +81,11 @@ export function readSignature(svg: string): SignatureShape | null {
 		if (JUNK in a || !onlyAllowed(tag, a)) return null;
 		// The group writeSignature puts the shapes in; its colours are ours.
 		if (tag === "g") continue;
-		if (tag === "path") {
+		if (tag === "path" && a["stroke-width"] === undefined) {
+			const d = readOutline(a.d ?? "");
+			if (!d) return null;
+			parts.push({ kind: "outline", d });
+		} else if (tag === "path") {
 			const strokeWidth = num(a["stroke-width"], 100);
 			if (!a.d || !CURVE.test(a.d) || strokeWidth === null) return null;
 			parts.push({ kind: "path", d: a.d, strokeWidth });
@@ -104,6 +112,35 @@ export function readSignature(svg: string): SignatureShape | null {
 }
 
 const SHAPES = new Set(["path", "circle", "line"]);
+
+/** How many numbers each outline command takes: move, line, quadratic, cubic, close. */
+const OUTLINE_ARGS: Record<string, number> = { M: 2, L: 2, Q: 4, C: 6, Z: 0 };
+const OUTLINE_TOKEN = /[MLQCZ]|-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[-+]?\d+)?/g;
+
+/**
+ * Reads letter outlines (the path data opentype.js writes) and gives them
+ * back written plainly ("M1 2L3 4Z"), or null if anything else is in them:
+ * only absolute M, L, Q, C and Z, each with its numbers, starting with M.
+ */
+function readOutline(d: string): string | null {
+	if (!d || d.length > MAX_SIGNATURE_LENGTH) return null;
+	const tokens = d.match(OUTLINE_TOKEN) ?? [];
+	// Only the tokens, with spaces or commas between them.
+	if (d.replace(OUTLINE_TOKEN, "").replace(/[\s,]/g, "") !== "") return null;
+	const out: string[] = [];
+	let i = 0;
+	while (i < tokens.length) {
+		const command = tokens[i++];
+		const count = OUTLINE_ARGS[command];
+		if (count === undefined || (out.length === 0 && command !== "M"))
+			return null;
+		const args = tokens.slice(i, i + count).map((t) => num(t));
+		if (args.length !== count || args.some((n) => n === null)) return null;
+		i += count;
+		out.push(command + args.join(" "));
+	}
+	return out.length > 0 ? out.join("") : null;
+}
 
 /**
  * The attributes signature_pad writes (and writeSignature), per element.
@@ -149,11 +186,13 @@ function attrs(raw: string): Record<string, string> {
 /** The clean SVG stored for a signature, in the given ink. */
 export function writeSignature(shape: SignatureShape, ink = INK): string {
 	const parts = shape.parts.map((p) =>
-		p.kind === "path"
-			? `<path d="${p.d}" stroke-width="${p.strokeWidth}"/>`
-			: p.kind === "circle"
-				? `<circle cx="${p.cx}" cy="${p.cy}" r="${p.r}" fill="${ink}" stroke="none"/>`
-				: `<line x1="${p.x1}" y1="${p.y1}" x2="${p.x2}" y2="${p.y2}" stroke-width="${p.strokeWidth}"/>`,
+		p.kind === "outline"
+			? `<path d="${p.d}" fill="${ink}" stroke="none"/>`
+			: p.kind === "path"
+				? `<path d="${p.d}" stroke-width="${p.strokeWidth}"/>`
+				: p.kind === "circle"
+					? `<circle cx="${p.cx}" cy="${p.cy}" r="${p.r}" fill="${ink}" stroke="none"/>`
+					: `<line x1="${p.x1}" y1="${p.y1}" x2="${p.x2}" y2="${p.y2}" stroke-width="${p.strokeWidth}"/>`,
 	);
 	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${shape.width} ${shape.height}" width="${shape.width}" height="${shape.height}"><g fill="none" stroke="${ink}" stroke-linecap="round">${parts.join("")}</g></svg>`;
 }

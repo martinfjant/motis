@@ -113,7 +113,7 @@ test("approving needs a signature, which is kept with the approval", async () =>
 		/\/justera\/([\w-]+)/.exec((await listOutbox(db))[0].text)?.[1] ?? "";
 	await expect(
 		decideReview(db, token, { approve: true, comment: "" }),
-	).rejects.toThrow(/Rita din signatur/);
+	).rejects.toThrow(/Rita eller skriv din signatur/);
 	await decideReview(db, token, {
 		approve: true,
 		comment: "",
@@ -213,6 +213,15 @@ test("the PDF is a PDF, with the signature in it", async () => {
 	// Older approvals hold a PNG: that is still embedded, as an image.
 	const doc = await documentForMember(db, anna, protocolId);
 	if (!doc.justering) throw new Error("expected justering");
+
+	// A typed signature (filled letter outlines) is drawn in the same way.
+	doc.justering.reviewers[0].signature = cleanSignature(
+		'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 40"><path d="M10 30Q20 5 30 30L40 10C45 5 50 20 55 30Z" fill="#000" stroke="none"/></svg>',
+	);
+	const typed = await protocolPdf(doc);
+	expect(typed.length).toBeGreaterThan(plain.length);
+	expect(typed.toString("latin1")).not.toContain("/Subtype /Image");
+
 	doc.justering.reviewers[0].signature = PNG;
 	const legacy = await protocolPdf(doc);
 	expect(legacy.toString("latin1")).toContain("/Subtype /Image");

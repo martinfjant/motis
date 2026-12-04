@@ -1,7 +1,7 @@
 import { isSvgSignature, readSignature } from "#/signature";
 
 /**
- * A stored signature, drawn: SVG ones as shapes in the text colour, so the
+ * A stored signature, drawn or typed: SVG ones as shapes in the text colour, so the
  * ink follows dark mode; older PNG ones as an image on white, since their
  * dark ink would disappear on a dark background.
  */
@@ -25,7 +25,15 @@ export function Signature({ stored, name }: { stored: string; name: string }) {
 			style={{ aspectRatio: `${shape.width} / ${shape.height}` }}
 		>
 			{shape.parts.map((p, i) =>
-				p.kind === "path" ? (
+				p.kind === "outline" ? (
+					<path
+						// biome-ignore lint/suspicious/noArrayIndexKey: fixed shapes of a stored signature
+						key={i}
+						d={p.d}
+						fill="currentColor"
+						stroke="none"
+					/>
+				) : p.kind === "path" ? (
 					// biome-ignore lint/suspicious/noArrayIndexKey: fixed shapes of a stored drawing
 					<path key={i} d={p.d} strokeWidth={p.strokeWidth} />
 				) : p.kind === "circle" ? (

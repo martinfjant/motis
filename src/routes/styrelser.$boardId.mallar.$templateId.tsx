@@ -75,7 +75,7 @@ function TemplatePage() {
 
 	return (
 		<Main>
-			<Breadcrumbs>
+			<Breadcrumbs current={`Mall: ${template.name}`}>
 				<Link to="/">Mina föreningar</Link>
 				<Link to="/styrelser/$boardId" params={{ boardId: board.id }}>
 					{board.name}

@@ -93,7 +93,7 @@ function AgendaPage() {
 			edit={editing ? { kind: "agenda" } : undefined}
 		>
 			<Main>
-				<Breadcrumbs>
+				<Breadcrumbs current={`Dagordning: ${agenda.title}`}>
 					<Link to="/">Mina föreningar</Link>
 					<Link to="/styrelser/$boardId" params={{ boardId: board.id }}>
 						{board.name}

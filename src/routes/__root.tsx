@@ -9,15 +9,13 @@ import {
 	useRouterState,
 } from "@tanstack/react-router";
 import { ConfirmProvider } from "#/components/ConfirmDialog";
+import { Icon } from "#/components/Icon";
 import { NotFound } from "#/components/NotFound";
 import { SearchField } from "#/components/SearchField";
 import { UserMenu } from "#/components/UserMenu";
-import { useBoardLook } from "#/components/useBoardLook";
-import { DEFAULT_PATTERN } from "#/patterns";
 import { getCurrentUser, logOut } from "#/server/auth.functions";
 import { getFooterLinks } from "#/server/pages.functions";
 import type { FooterLink } from "#/server/pages.server";
-import patternsCss from "../patterns.css?url";
 import tailwindCss from "../tailwind.css?url";
 
 export const Route = createRootRoute({
@@ -32,16 +30,25 @@ export const Route = createRootRoute({
 			{ name: "viewport", content: "width=device-width, initial-scale=1" },
 			{ title: "Mötis" },
 		],
-		links: [
-			{ rel: "stylesheet", href: tailwindCss },
-			// Board background patterns, chosen per board in its settings.
-			{ rel: "stylesheet", href: patternsCss },
-		],
+		links: [{ rel: "stylesheet", href: tailwindCss }],
 	}),
 	shellComponent: RootDocument,
 	component: () => <Outlet />,
 	notFoundComponent: NotFound,
 });
+
+/** The header's buttons: glass boxes like the cards. */
+const GLASS =
+	"rounded-xl border border-glass-line bg-glass shadow-2xs backdrop-blur-md [--color-link:var(--color-link-on-glass)]";
+
+/** A header link in a glass box like the menu button, without the link look. */
+const HEADER_LINK = `${GLASS} flex items-center text-ink no-underline whitespace-nowrap hover:bg-surface-muted hover:text-ink hover:shadow-2xs active:top-0 active:bg-surface-muted active:shadow-2xs`;
+
+/** A header link shown as just an icon. */
+const ICON_BUTTON = `${HEADER_LINK} px-3`;
+
+/** A header link with an icon and text, spaced like the menu button. */
+const TEXT_BUTTON = `${HEADER_LINK} gap-2 px-3 md:px-5`;
 
 function SiteHeader() {
 	const { user } = Route.useRouteContext();
@@ -61,9 +68,11 @@ function SiteHeader() {
 		await router.navigate({ to: "/" });
 	}
 
+	// As wide as the cards (see Main), so the name and the menu line up with
+	// their edges, and the search field in between.
 	return (
-		<header className="flex flex-row justify-between">
-			<div className="content-center m-3 sm:m-5">
+		<header className="mx-auto flex w-full max-w-4xl flex-row items-center justify-between gap-3 px-2 py-3 sm:w-9/10 sm:gap-5 sm:px-4 sm:py-5">
+			<div>
 				{/*
 				 * The name, not a link like the others: the button yellow, with a
 				 * soft shadow so it can be read on light parts of the background too.
@@ -75,27 +84,57 @@ function SiteHeader() {
 					Mötis
 				</Link>
 			</div>
-			{/* In the middle on wider screens; on phones it's under "Sök" in the menu. */}
+			{/* Between the name and the menu on wider screens; on phones it's under "Sök" in the menu. */}
 			{user && (
 				<SearchField
 					key={searched}
 					defaultValue={searched}
-					className="mx-3 hidden w-full max-w-md content-center sm:my-5 md:block"
+					className="hidden w-md min-w-0 md:block"
 				/>
 			)}
-			<nav
-				aria-label="Huvudmeny"
-				className="m-3 flex rounded-xl border sm:m-5 border-glass-line bg-glass shadow-2xs backdrop-blur-md [--color-link:var(--color-link-on-glass)]"
-			>
+			{/* The buttons side by side, kept together at the right edge. */}
+			<nav aria-label="Huvudmeny" className="flex self-stretch">
 				{user ? (
-					<UserMenu name={user.name} onLogOut={handleLogOut} />
-				) : (
-					<ul className="flex items-center gap-4 px-5">
-						<li>
-							<Link to="/logga-in">Logga in</Link>
+					<ul className="flex gap-2">
+						{/* On small screens, instead of the header's search field. */}
+						<li className="flex md:hidden">
+							<Link
+								to="/sok"
+								search={{ q: "" }}
+								aria-label="Sök"
+								title="Sök"
+								className={ICON_BUTTON}
+							>
+								<Icon name="search" className="size-5" />
+							</Link>
 						</li>
-						<li>
-							<Link to="/registrera">Skapa konto</Link>
+						<li className="flex">
+							<Link
+								to="/"
+								aria-label="Mina föreningar"
+								title="Mina föreningar"
+								className={ICON_BUTTON}
+							>
+								<Icon name="home" className="size-5" />
+							</Link>
+						</li>
+						<li className={`${GLASS} flex`}>
+							<UserMenu name={user.name} onLogOut={handleLogOut} />
+						</li>
+					</ul>
+				) : (
+					<ul className="flex gap-2">
+						<li className="flex">
+							<Link to="/logga-in" className={TEXT_BUTTON}>
+								<Icon name="log-in" className="size-5" />
+								Logga in
+							</Link>
+						</li>
+						<li className="flex">
+							<Link to="/registrera" className={TEXT_BUTTON}>
+								<Icon name="user-plus" className="size-5" />
+								Skapa konto
+							</Link>
 						</li>
 					</ul>
 				)}
@@ -126,7 +165,7 @@ function SiteFooter() {
 				aria-label="Om Mötis"
 				className="rounded-xl border border-glass-line bg-glass shadow-2xs backdrop-blur-md [--color-link:var(--color-link-on-glass)]"
 			>
-				<ul className="flex flex-wrap gap-x-5 gap-y-2 px-5 py-3">
+				<ul className="flex flex-wrap justify-center gap-x-5 gap-y-2 px-5 py-3">
 					{links.map((l) => (
 						<li key={l.path}>
 							<Link to="/$" params={{ _splat: l.path }}>
@@ -140,16 +179,9 @@ function SiteFooter() {
 	);
 }
 
-/** The background pattern of the board being viewed, if not the default. */
-function useBoardPattern(): string | undefined {
-	const { pattern } = useBoardLook();
-	return pattern && pattern !== DEFAULT_PATTERN ? pattern : undefined;
-}
-
 function RootDocument({ children }: { children: React.ReactNode }) {
-	const pattern = useBoardPattern();
 	return (
-		<html lang="sv" data-pattern={pattern}>
+		<html lang="sv">
 			<head>
 				<HeadContent />
 			</head>
