@@ -144,8 +144,8 @@ test("the board list counts members, meetings and justerade protocols", async ()
 		status: string,
 	) =>
 		db.execute({
-			sql: `INSERT INTO protocol_reviews (id, protocol_id, round, member, name, email, content_hash, status, sent_at, sent_by_name)
-            VALUES (?, ?, ?, 'user:x', 'X', 'x@example.se', 'h', ?, '2026-12-01T00:00:00Z', 'Anna')`,
+			sql: `INSERT INTO protocol_reviews (id, protocol_id, round, member, name, email, role, content_hash, status, sent_at, sent_by_name)
+            VALUES (?, ?, ?, 'user:x', 'X', 'x@example.se', 'reviewer', 'h', ?, '2026-12-01T00:00:00Z', 'Anna')`,
 			args: [id, protocol, round, status],
 		});
 	await review("r1", "p1", 1, "declined");
