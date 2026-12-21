@@ -1,7 +1,6 @@
 import { createRequire } from "node:module";
 import { dirname } from "node:path";
 import type { Content, TDocumentDefinitions } from "pdfmake/interfaces";
-import { isSvgSignature } from "#/signature";
 import { formatInstant } from "../../meeting-time";
 import { ROLE_LABEL } from "../items";
 import {
@@ -159,11 +158,7 @@ function definition(
 					columns: doc.justering.reviewers.map((r) => ({
 						width: 140,
 						stack: [
-							r.signature
-								? isSvgSignature(r.signature)
-									? { svg: r.signature, fit: [140, 55] }
-									: { image: r.signature, fit: [140, 55] }
-								: { text: " ", margin: [0, 0, 0, 40] },
+							{ svg: r.signature, fit: [140, 55] },
 							{
 								canvas: [
 									{
@@ -180,7 +175,7 @@ function definition(
 							{ text: r.name, margin: [0, 4, 0, 0] },
 							{ text: ROLE_LABEL[r.role], color: GREY, fontSize: 9 },
 							{
-								text: `${r.signature ? "Signerat digitalt" : "Godkänt"} ${formatInstant(r.approvedAt)}`,
+								text: `Signerat digitalt ${formatInstant(r.approvedAt)}`,
 								color: GREY,
 								fontSize: 9,
 							},

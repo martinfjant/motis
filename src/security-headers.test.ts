@@ -6,7 +6,7 @@ test("the policy allows only the site itself, and scripts with the nonce", () =>
 	expect(policy).toContain("default-src 'self'");
 	expect(policy).toContain("script-src 'self' 'nonce-abc123'");
 	expect(policy).toContain("style-src 'self';");
-	expect(policy).toContain("img-src 'self' data:");
+	expect(policy).toContain("img-src 'self';");
 	expect(policy).toContain("frame-ancestors 'none'");
 	expect(policy).toContain("object-src 'none'");
 	expect(policy).not.toContain("unsafe-inline");

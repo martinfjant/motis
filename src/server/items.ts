@@ -384,8 +384,8 @@ export type Review = {
 	/** ISO 8601 UTC, or null while pending. */
 	decidedAt: string | null;
 	/**
-	 * The drawn signature given when approving: clean SVG (see signature.ts),
-	 * or a PNG data URL for older approvals; null while pending or declined.
+	 * The signature given when approving, drawn or typed: clean SVG (see
+	 * signature.ts); null while pending or declined.
 	 */
 	signature: string | null;
 };
@@ -415,10 +415,7 @@ export type Justering = {
 		role: ReviewRole;
 		/** ISO 8601 UTC. */
 		approvedAt: string;
-		/**
-		 * Clean SVG, a PNG data URL for older approvals, or null for approvals
-		 * from before signatures.
-		 */
-		signature: string | null;
+		/** Clean SVG (see signature.ts). */
+		signature: string;
 	}[];
 };

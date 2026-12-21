@@ -89,7 +89,7 @@ test("only a clean SVG drawing is accepted, and stored as rewritten", () => {
 		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 160">${inner}</svg>`;
 	for (const bad of [
 		"",
-		PNG, // new signatures are SVG
+		PNG, // only SVG
 		svg(""), // nothing drawn
 		svg("<script>alert(1)</script>"),
 		svg('<path d="M 1,2 C 3,4 5,6 7,8" stroke-width="2" onload="alert(1)"/>'),
@@ -210,7 +210,6 @@ test("the PDF is a PDF, with the signature in it", async () => {
 	expect(signed.length).toBeGreaterThan(plain.length);
 	expect(signed.toString("latin1")).not.toContain("/Subtype /Image");
 
-	// Older approvals hold a PNG: that is still embedded, as an image.
 	const doc = await documentForMember(db, anna, protocolId);
 	if (!doc.justering) throw new Error("expected justering");
 
@@ -221,10 +220,6 @@ test("the PDF is a PDF, with the signature in it", async () => {
 	const typed = await protocolPdf(doc);
 	expect(typed.length).toBeGreaterThan(plain.length);
 	expect(typed.toString("latin1")).not.toContain("/Subtype /Image");
-
-	doc.justering.reviewers[0].signature = PNG;
-	const legacy = await protocolPdf(doc);
-	expect(legacy.toString("latin1")).toContain("/Subtype /Image");
 });
 
 test("escaping keeps text as written", () => {

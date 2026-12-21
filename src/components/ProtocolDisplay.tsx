@@ -77,10 +77,9 @@ export function JusteringSignatures({
 				{justering.reviewers.map((r) => (
 					<li key={r.name}>
 						<figure>
-							{r.signature && <Signature stored={r.signature} name={r.name} />}
+							<Signature stored={r.signature} name={r.name} />
 							<figcaption>
-								{r.name}, {ROLE_LABEL[r.role]},{" "}
-								{r.signature ? "signerat" : "godkänt"}{" "}
+								{r.name}, {ROLE_LABEL[r.role]}, signerat{" "}
 								<Instant at={r.approvedAt} />
 							</figcaption>
 						</figure>

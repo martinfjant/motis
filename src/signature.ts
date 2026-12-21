@@ -196,6 +196,3 @@ export function writeSignature(shape: SignatureShape, ink = INK): string {
 	);
 	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${shape.width} ${shape.height}" width="${shape.width}" height="${shape.height}"><g fill="none" stroke="${ink}" stroke-linecap="round">${parts.join("")}</g></svg>`;
 }
-
-/** Whether a stored signature is SVG (newer) rather than a PNG data URL. */
-export const isSvgSignature = (stored: string) => stored.startsWith("<svg");

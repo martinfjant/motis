@@ -128,7 +128,7 @@ export function protocolMarkdown(
 			doc.justering.reviewers
 				.map(
 					(r) =>
-						`- ${escapeMarkdown(r.name)}, ${ROLE_LABEL[r.role]}, ${r.signature ? "signerat digitalt" : "godkänt"} ${formatInstant(r.approvedAt)}`,
+						`- ${escapeMarkdown(r.name)}, ${ROLE_LABEL[r.role]}, signerat digitalt ${formatInstant(r.approvedAt)}`,
 				)
 				.join("\n"),
 		);
