@@ -18,8 +18,7 @@ export type BoardType = {
 export type Board = {
 	id: string;
 	name: string;
-	/** Null only if the board's type was removed from board_types. */
-	type: BoardType | null;
+	type: BoardType;
 	role: Role;
 	/** The board's own logo and banner picture, as addresses, if chosen. */
 	logo: string | null;
@@ -68,21 +67,19 @@ async function requireBoardType(db: Client, typeId: string) {
 }
 
 /** The board's type from a row with type_id, type_name, type_short, type_icon. */
-function typeOf(r: Row): BoardType | null {
-	return r.type_id == null || r.type_name == null
-		? null
-		: {
-				id: String(r.type_id),
-				name: String(r.type_name),
-				short: String(r.type_short),
-				icon: String(r.type_icon),
-			};
+function typeOf(r: Row): BoardType {
+	return {
+		id: String(r.type_id),
+		name: String(r.type_name),
+		short: String(r.type_short),
+		icon: String(r.type_icon),
+	};
 }
 
 /** Columns for typeOf, with boards as b. */
 const TYPE_COLUMNS =
 	"b.type_id, t.name AS type_name, t.short AS type_short, t.icon AS type_icon";
-const TYPE_JOIN = "LEFT JOIN board_types t ON t.id = b.type_id";
+const TYPE_JOIN = "JOIN board_types t ON t.id = b.type_id";
 
 /**
  * Creates a board with the user as its administrator. typeId is a

@@ -431,11 +431,9 @@ function BoardsSection({
 							<RowHeader>
 								<span className="flex items-baseline gap-2">
 									{/* The kind of association, named on hover. */}
-									<span title={b.type?.name ?? "Ingen sort vald"}>
-										<BoardTypeIcon icon={b.type?.icon} />
-										<span className="sr-only">
-											{b.type?.name ?? "Ingen sort vald"}:
-										</span>
+									<span title={b.type.name}>
+										<BoardTypeIcon icon={b.type.icon} />
+										<span className="sr-only">{b.type.name}:</span>
 									</span>
 									<button
 										type="button"

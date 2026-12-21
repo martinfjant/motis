@@ -140,8 +140,6 @@ function Board() {
 									>
 										Starta möte
 									</Button>
-								) : !a.meetingAt ? (
-									<>– inget datum, ange det för att kunna starta mötet.</>
 								) : a.meetingAt.slice(0, 10) < today ? (
 									<>– datumet har passerat, ändra det för att starta mötet.</>
 								) : null}

@@ -164,8 +164,8 @@ test("the kinds of association, in order", async () => {
 
 test("a board gets the chosen type, which must exist", async () => {
 	const board = await createBoard(db, anna, "Nybacka IF", "if");
-	expect(board.type?.name).toBe("Idrottsförening");
-	expect((await getBoard(db, anna, board.id))?.type?.short).toBe("IF");
+	expect(board.type.name).toBe("Idrottsförening");
+	expect((await getBoard(db, anna, board.id))?.type.short).toBe("IF");
 	await expect(createBoard(db, anna, "X", "")).rejects.toThrow(BoardError);
 	await expect(createBoard(db, anna, "X", "kyrka")).rejects.toThrow(BoardError);
 });
@@ -174,7 +174,7 @@ test("only admins change the type", async () => {
 	await addMemberByEmail(db, anna, boardId, "bo@example.se");
 	await expect(setBoardType(db, bo, boardId, "ab")).rejects.toThrow(BoardError);
 	await setBoardType(db, anna, boardId, "ab");
-	expect((await listBoards(db, bo))[0].type?.id).toBe("ab");
+	expect((await listBoards(db, bo))[0].type.id).toBe("ab");
 	await expect(setBoardType(db, anna, boardId, "nej")).rejects.toThrow(
 		BoardError,
 	);

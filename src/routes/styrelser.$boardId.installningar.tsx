@@ -153,7 +153,7 @@ function Settings() {
 					>
 						<BoardTypeChoice
 							types={types}
-							defaultValue={board.type?.id}
+							defaultValue={board.type.id}
 							legend={`Vad är ${board.name} för sorts förening?`}
 						/>
 						<p>
@@ -165,8 +165,7 @@ function Settings() {
 					</Form>
 				) : (
 					<p>
-						<BoardTypeIcon icon={board.type?.icon} />{" "}
-						{board.type?.name ?? "Inte vald"}
+						<BoardTypeIcon icon={board.type.icon} /> {board.type.name}
 					</p>
 				)}
 			</Section>

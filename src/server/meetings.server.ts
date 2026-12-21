@@ -48,10 +48,8 @@ const NO_PLAN: MeetingPlan = {
 	carryOver: [],
 };
 
-function meetingName(p: { title: string; meetingAt: string }) {
-	return p.meetingAt
-		? `mötet ${formatMeetingAt(p.meetingAt.slice(0, 10))}`
-		: `mötet ”${p.title}”`;
+function meetingName(p: { meetingAt: string }) {
+	return `mötet ${formatMeetingAt(p.meetingAt.slice(0, 10))}`;
 }
 
 function carriedDescription(
@@ -100,7 +98,7 @@ export async function getMeetingPlan(
 	const plannedAt =
 		items.find((i) => i.type === "next_meeting" && i.value.at)?.value.at ?? "";
 	const called = await db.execute({
-		sql: "SELECT 1 FROM agendas WHERE board_id = ? AND meeting_at != '' AND meeting_at > ? LIMIT 1",
+		sql: "SELECT 1 FROM agendas WHERE board_id = ? AND meeting_at > ? LIMIT 1",
 		args: [boardId, previous.meetingAt],
 	});
 	const today = stockholmStamp(now).slice(0, 10);
