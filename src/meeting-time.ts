@@ -76,8 +76,6 @@ export const START_ANY_DAY = import.meta.env.DEV;
  */
 export function cannotStart(meetingAt: string, today: string): string | null {
 	const day = meetingAt.slice(0, 10);
-	if (!day)
-		return "Mötet har inget datum. Ange datum i dagordningen för att kunna starta det.";
 	if (day > today) return `Mötet kan startas den ${formatMeetingAt(day)}.`;
 	if (day < today)
 		return `Mötet var satt till ${formatMeetingAt(day)}. Ändra datumet i dagordningen om det hålls idag.`;

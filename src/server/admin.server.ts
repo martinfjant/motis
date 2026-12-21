@@ -177,7 +177,7 @@ export type SiteBoard = {
 	id: string;
 	name: string;
 	/** The kind of association (board_types), if it has one. */
-	type: { name: string; short: string; icon: string } | null;
+	type: { name: string; short: string; icon: string };
 	/** ISO 8601 UTC. */
 	createdAt: string;
 	/** Members with an account. */
@@ -234,7 +234,7 @@ export async function listBoards(
             (SELECT COUNT(*) FROM protocols p WHERE p.board_id = b.id AND ${JUSTERAT}) AS justerade,
             (SELECT COUNT(*) FROM mail_log l WHERE l.board_id = b.id) AS mails,
             (SELECT COUNT(*) FROM mail_log l WHERE l.board_id = b.id AND l.sent_at >= ?4) AS new_mails
-          FROM boards b LEFT JOIN board_types t ON t.id = b.type_id`;
+          FROM boards b JOIN board_types t ON t.id = b.type_id`;
 	const args = [q, likeArg(q), type, monthAgo(now).iso];
 	const total = Number(
 		(
@@ -258,14 +258,11 @@ export async function listBoards(
 		rows: res.rows.map((r) => ({
 			id: String(r.id),
 			name: String(r.name),
-			type:
-				r.type_name == null
-					? null
-					: {
-							name: String(r.type_name),
-							short: String(r.type_short),
-							icon: String(r.type_icon),
-						},
+			type: {
+				name: String(r.type_name),
+				short: String(r.type_short),
+				icon: String(r.type_icon),
+			},
 			createdAt: sqliteToIso(r.created_at),
 			members: Number(r.members),
 			unregisteredMembers: Number(r.unregistered),

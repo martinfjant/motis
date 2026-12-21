@@ -1,16 +1,11 @@
-import { isSvgSignature, readSignature } from "#/signature";
+import { readSignature } from "#/signature";
 
 /**
- * A stored signature, drawn or typed: SVG ones as shapes in the text colour, so the
- * ink follows dark mode; older PNG ones as an image on white, since their
- * dark ink would disappear on a dark background.
+ * A stored signature, drawn or typed, as shapes in the text colour, so the
+ * ink follows dark mode.
  */
 export function Signature({ stored, name }: { stored: string; name: string }) {
 	const label = `Signatur: ${name}`;
-	if (!isSvgSignature(stored))
-		return (
-			<img src={stored} alt={label} className="h-16 w-auto rounded bg-white" />
-		);
 	const shape = readSignature(stored);
 	if (!shape) return null;
 	return (

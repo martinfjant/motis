@@ -124,14 +124,14 @@ function MyAssociations({
 						{boards.map((b) => (
 							<li key={b.id} className="flex items-baseline gap-2">
 								{/* The kind of association, instead of a bullet. */}
-								<span title={b.type?.name}>
-									<BoardTypeIcon icon={b.type?.icon} />
+								<span title={b.type.name}>
+									<BoardTypeIcon icon={b.type.icon} />
 								</span>
 								<span>
 									<Link to="/styrelser/$boardId" params={{ boardId: b.id }}>
 										{b.name}
 									</Link>{" "}
-									({b.type ? `${b.type.short}, ` : ""}
+									({b.type.short},{" "}
 									{b.role === "admin" ? "administratör" : "ledamot"})
 								</span>
 							</li>

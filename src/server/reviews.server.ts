@@ -39,7 +39,7 @@ const toReview = (r: Row): Review => ({
 	id: String(r.id),
 	name: String(r.name),
 	email: String(r.email),
-	role: (r.role ?? "reviewer") as ReviewRole,
+	role: String(r.role) as ReviewRole,
 	status: r.status as ReviewStatus,
 	comment: String(r.comment),
 	decidedAt: r.decided_at == null ? null : String(r.decided_at),
@@ -73,8 +73,6 @@ export async function protocolFingerprint(
 		title: p?.title,
 		meetingAt: p?.meeting_at,
 		location: p?.location,
-		// The ja/nej wording only when set, so fingerprints of protocols sent
-		// before it existed stay the same.
 		// Links (what a # reference points to) aren't what anyone reads.
 		items: items.map(
 			({
@@ -84,26 +82,14 @@ export async function protocolFingerprint(
 				value: { links: _, ...value },
 				yesText,
 				noText,
-			}) => ({
-				title,
-				description,
-				type,
-				value,
-				...(yesText ? { yesText } : {}),
-				...(noText ? { noText } : {}),
-			}),
+			}) => ({ title, description, type, value, yesText, noText }),
 		),
-		// The attachments, by their content, only when there are any, so
-		// fingerprints of protocols sent before they existed stay the same.
-		...(attachments.length > 0
-			? {
-					attachments: attachments.map((a) => ({
-						number: a.number,
-						name: a.name,
-						sha256: a.sha256,
-					})),
-				}
-			: {}),
+		// The attachments by their content.
+		attachments: attachments.map((a) => ({
+			number: a.number,
+			name: a.name,
+			sha256: a.sha256,
+		})),
 	});
 	return createHash("sha256").update(content).digest("base64url");
 }
@@ -165,9 +151,9 @@ export async function getJustering(
 	return {
 		reviewers: rows.map((r) => ({
 			name: String(r.name),
-			role: (r.role ?? "reviewer") as ReviewRole,
+			role: String(r.role) as ReviewRole,
 			approvedAt: String(r.decided_at),
-			signature: r.signature == null ? null : String(r.signature),
+			signature: String(r.signature),
 		})),
 	};
 }

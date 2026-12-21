@@ -169,7 +169,7 @@ async function otherProtocols(
 	const res = await db.execute({
 		sql: `SELECT id, title, meeting_at FROM protocols
           WHERE board_id = (SELECT board_id FROM protocols WHERE id = ?)
-            AND id != ? AND meeting_at != ''
+            AND id != ?
           ORDER BY meeting_at DESC, created_at DESC`,
 		args: [protocolId, protocolId],
 	});

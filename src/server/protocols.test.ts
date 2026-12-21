@@ -635,20 +635,6 @@ test("a meeting can only be started on its day, Swedish time", async () => {
 			})
 		).id,
 	).toBe(protocol.id);
-
-	// Agendas made before a date was required may still lack one.
-	const undated = await createAgenda(db, anna, boardId, {
-		title: "Utan datum",
-		meetingAt: "2026-11-20T18:00",
-		location: "",
-	});
-	await db.execute({
-		sql: "UPDATE agendas SET meeting_at = '' WHERE id = ?",
-		args: [undated.id],
-	});
-	await expect(
-		createProtocol(db, anna, undated.id, { anyDay: false }),
-	).rejects.toThrow("Mötet har inget datum.");
 });
 
 test("in development a meeting can be started any day", async () => {

@@ -8,7 +8,6 @@
  * for hydration); no other inline script can run, so injected markup can't
  * either.
  *
- * - Images may be data: URLs: drawn signatures are stored as PNG data URLs.
  * - Styles are our own stylesheets. Inline style attributes in markup are
  *   blocked (the app has none; styles set from scripts still work). In
  *   development Vite adds styles as inline <style> elements, so they are
@@ -21,7 +20,7 @@ export function contentSecurityPolicy(nonce: string, development = false) {
 		"default-src": ["'self'"],
 		"script-src": ["'self'", `'nonce-${nonce}'`],
 		"style-src": development ? ["'self'", "'unsafe-inline'"] : ["'self'"],
-		"img-src": ["'self'", "data:"],
+		"img-src": ["'self'"],
 		"font-src": ["'self'"],
 		"connect-src": development ? ["'self'", "ws:"] : ["'self'"],
 		"object-src": ["'none'"],
