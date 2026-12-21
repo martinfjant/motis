@@ -14,9 +14,6 @@ type Cost = { N: number; r: number; p: number };
  */
 export const COST: Cost = { N: 2 ** 15, r: 8, p: 3 };
 
-/** What hashes from before the cost was stored ("scrypt$salt$key") used. */
-const LEGACY: Cost = { N: 2 ** 14, r: 8, p: 1 };
-
 function derive(password: string, salt: Buffer, cost: Cost): Promise<Buffer> {
 	return new Promise((resolve, reject) =>
 		scrypt(
@@ -40,10 +37,7 @@ export async function hashPassword(password: string): Promise<string> {
 /** The parts of a stored hash, or null if it isn't one. */
 function parse(stored: string) {
 	const parts = stored.split("$");
-	if (parts[0] !== "scrypt") return null;
-	if (parts.length === 3)
-		return { cost: LEGACY, salt: parts[1], key: parts[2] };
-	if (parts.length !== 6) return null;
+	if (parts[0] !== "scrypt" || parts.length !== 6) return null;
 	const [N, r, p] = parts.slice(1, 4).map(Number);
 	// Only sane settings: a stored hash can't make the server use any amount
 	// of memory.
